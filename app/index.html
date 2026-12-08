@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="catapp">
+<meta name="theme-color" content="#FFF6F8">
+<title>catapp</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <main id="view" aria-live="polite"></main>
+  <nav id="tabs" aria-label="Main">
+    <button data-tab="today" class="tab"><span class="ti"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span>Today</span></button>
+    <button data-tab="calendar" class="tab"><span class="ti"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span>Calendar</span></button>
+    <button data-tab="progress" class="tab"><span class="ti"><svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M15 7h4v4"/></svg></span><span>Progress</span></button>
+    <button data-tab="cycle" class="tab"><span class="ti"><svg viewBox="0 0 24 24"><path d="M12 3.5c3 3.6 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6.4 5.5-10z"/></svg></span><span>Cycle</span></button>
+  </nav>
+</div>
+<div id="sheet-backdrop" hidden></div>
+<section id="sheet" hidden role="dialog" aria-modal="true"></section>
+<div id="timer" hidden></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

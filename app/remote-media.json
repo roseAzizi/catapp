@@ -1,0 +1,11 @@
+{
+ "_about": "Pictures downloaded at deploy time by .github/workflows/pages.yml (tools/fetch_remote_media.py). Each was checked by eye before being listed.",
+ "files": [
+  {"dest": "media/sphinx-0.jpg", "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/IMG_0549_2_Sphinx.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:IMG_0549_2_Sphinx.jpg", "author": "Christy Collins", "license": "CC BY-SA 3.0"},
+  {"dest": "media/cobra-0.jpg", "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Bhujangasana_Yoga-Asana_Nina-Mel.jpg/960px-Bhujangasana_Yoga-Asana_Nina-Mel.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bhujangasana_Yoga-Asana_Nina-Mel.jpg", "author": "Kennguru", "license": "CC BY 3.0"},
+  {"dest": "media/squat-hold-0.jpg", "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Upave%C5%9B%C4%81sana.jpg/960px-Upave%C5%9B%C4%81sana.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Upave%C5%9B%C4%81sana.jpg", "author": "robzabelyoga.com", "license": "CC BY-SA 4.0"}
+ ]
+}

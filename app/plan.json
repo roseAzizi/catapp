@@ -1,0 +1,1437 @@
+{
+ "schemaVersion": 1,
+ "title": "4-Day Strength + Flexibility Plan",
+ "units": "lb",
+ "source": "https://claude.ai/artifact/UGfYYSqRDqniSyXkFogXtp",
+ "schedule": {
+  "mode": "queue",
+  "cycle": [
+   "strength",
+   "stretch",
+   "strength",
+   "strength"
+  ],
+  "optional": [
+   "stretch"
+  ],
+  "noBackToBack": [
+   "strength"
+  ],
+  "note": "Any days work, as long as there is at least one day between strength days. Saturday stretch is an optional 5th day."
+ },
+ "rules": [
+  {
+   "title": "3 sets of 5 to 8 reps.",
+   "text": "Every strength exercise starts at 3 sets of 5."
+  },
+  {
+   "title": "Add a rep.",
+   "text": "Each workout, try to do one more rep per set than last time (3x5, then 3x6, 3x7, 3x8)."
+  },
+  {
+   "title": "Hit 3x8, move up.",
+   "text": "When you get 3 sets of 8 with good form, go to the next rung of that exercise's ladder (or add the listed weight) and start again at 3x5."
+  },
+  {
+   "title": "Leave 1 to 2 reps in the tank.",
+   "text": "Stop each set when you could still do one or two more clean reps. Bad form or a missed rep means you repeat the same numbers next time."
+  },
+  {
+   "title": "Write it down.",
+   "text": "This app does it for you: rung or weight, and reps per set."
+  }
+ ],
+ "firstWeek": "Your first week is a finding week. For each exercise, pick the rung or weight where 5 reps feels like you could have done 2 or 3 more. Too easy? Go up next time. Too hard? Go down a rung.",
+ "stretchRule": "Hold 2 x 30 s. When that feels easy (pull is under 3 out of 10), hold 2 x 45 s, then 2 x 60 s. When 2 x 60 s feels easy, move one rung right and go back to 2 x 30 s. Mild pull, about 3 out of 10, never sharp pain.",
+ "sessions": {
+  "strength": {
+   "title": "Strength day",
+   "minutes": 60,
+   "blocks": [
+    {
+     "id": "warmup",
+     "title": "Warm-up",
+     "subtitle": "About 10 min, in order, no rest",
+     "style": "checklist",
+     "items": [
+      "wu-cardio",
+      "wu-passthrough",
+      "wu-skyreach",
+      "wu-wrist",
+      "wu-deadbug",
+      "wu-scap",
+      "wu-support",
+      "wu-squat",
+      "wu-goodmorning"
+     ]
+    },
+    {
+     "id": "pair1",
+     "title": "Pair 1",
+     "subtitle": "Alternate sets, rest 90 s after each",
+     "style": "superset",
+     "rest": 90,
+     "items": [
+      "pullup",
+      "squat"
+     ]
+    },
+    {
+     "id": "pair2",
+     "title": "Pair 2",
+     "subtitle": "Alternate sets, rest 90 s after each",
+     "style": "superset",
+     "rest": 90,
+     "items": [
+      "dip",
+      "hinge"
+     ]
+    },
+    {
+     "id": "pair3",
+     "title": "Pair 3",
+     "subtitle": "Alternate sets, rest 90 s after each",
+     "style": "superset",
+     "rest": 90,
+     "items": [
+      "row",
+      "pushup"
+     ]
+    },
+    {
+     "id": "core",
+     "title": "Core circuit",
+     "subtitle": "One set of each, rest 60 s after each, 3 rounds. Core is 3x8 up to 3x12.",
+     "style": "circuit",
+     "rest": 60,
+     "items": [
+      "core",
+      "pallof",
+      "backext"
+     ]
+    },
+    {
+     "id": "cooldown",
+     "title": "Cool-down",
+     "subtitle": "5 min. 30 s each, breathe slowly, mild pull",
+     "style": "holds",
+     "items": [
+      "cd-fold",
+      "cd-hipflexor",
+      "cd-chest",
+      "cd-lat",
+      "cd-child"
+     ]
+    }
+   ]
+  },
+  "stretch": {
+   "title": "Stretch day",
+   "minutes": 30,
+   "blocks": [
+    {
+     "id": "warm",
+     "title": "Warm up",
+     "style": "checklist",
+     "items": [
+      "st-cardio"
+     ]
+    },
+    {
+     "id": "stretches",
+     "title": "Stretches",
+     "subtitle": "Top to bottom on a mat. 2 holds each, a few breaths between.",
+     "style": "holds",
+     "items": [
+      "st-catcow",
+      "st-wgs",
+      "st-hamstring",
+      "st-hipflexor",
+      "st-glutes",
+      "st-inner",
+      "st-squat",
+      "st-lats",
+      "st-chest",
+      "st-lowback",
+      "st-child"
+     ]
+    }
+   ]
+  }
+ },
+ "exercises": {
+  "wu-cardio": {
+   "name": "Easy cardio",
+   "kind": "task",
+   "cue": "Bike, rower or incline walk. You should be able to talk.",
+   "media": {
+    "frames": [
+     "media/bike-0.jpg",
+     "media/bike-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "seconds": 180
+  },
+  "wu-passthrough": {
+   "name": "Shoulder pass-throughs",
+   "kind": "task",
+   "cue": "Hold a PVC pipe, broomstick or band wide. Keep arms straight and lift it overhead and behind you, then back. Widen your grip if it pinches.",
+   "media": {
+    "frames": [
+     "media/passthrough-a-0.jpg",
+     "media/passthrough-a-1.jpg",
+     "media/passthrough-b-0.jpg"
+    ],
+    "match": "close",
+    "source": "free-exercise-db",
+    "note": "Pictures show the front, overhead and behind positions from two stick stretches. One rep = all the way over and back."
+   },
+   "count": "10 reps"
+  },
+  "wu-skyreach": {
+   "name": "Squat sky reaches",
+   "kind": "task",
+   "cue": "Sit into a deep squat, then reach one arm up to the ceiling, then the other. Stand up. That is one rep.",
+   "media": {
+    "frames": [],
+    "match": "missing",
+    "note": "No accurate openly licensed picture found yet."
+   },
+   "count": "10 reps"
+  },
+  "wu-wrist": {
+   "name": "Wrist circles",
+   "kind": "task",
+   "cue": "10 circles each way, then 10 gentle rocks forward and back on hands and knees.",
+   "media": {
+    "frames": [
+     "media/wrist-circles-0.jpg",
+     "media/wrist-circles-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "count": "10 each way"
+  },
+  "wu-deadbug": {
+   "name": "Dead bug",
+   "kind": "task",
+   "cue": "On your back, arms up, knees bent at 90 degrees. Lower the opposite arm and leg slowly, keep your low back pressed down, switch sides.",
+   "media": {
+    "frames": [
+     "media/dead-bug-0.jpg",
+     "media/dead-bug-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "seconds": 30
+  },
+  "wu-scap": {
+   "name": "Scapular pulls",
+   "kind": "task",
+   "cue": "Hang from the pull-up bar (feet on a box is fine). Without bending your elbows, pull your shoulder blades down so you rise an inch, then relax.",
+   "media": {
+    "frames": [
+     "media/scap-pull-0.jpg",
+     "media/scap-pull-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "count": "10 reps"
+  },
+  "wu-support": {
+   "name": "Support hold",
+   "kind": "task",
+   "cue": "On the dip bars, arms straight, shoulders pushed down away from your ears.",
+   "media": {
+    "frames": [
+     "media/dips-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db",
+    "note": "The top of a dip: arms locked, body still."
+   },
+   "seconds": 30
+  },
+  "wu-squat": {
+   "name": "Bodyweight squats",
+   "kind": "task",
+   "cue": "Feet about shoulder width, sit down between your heels, stand up tall.",
+   "media": {
+    "frames": [
+     "media/bw-squat-0.jpg",
+     "media/bw-squat-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "count": "10 reps"
+  },
+  "wu-goodmorning": {
+   "name": "Bodyweight good mornings",
+   "kind": "task",
+   "cue": "Hands on hips, soft knees, push your hips back until you feel your hamstrings, stand up.",
+   "media": {
+    "frames": [
+     "media/good-morning-0.jpg",
+     "media/good-morning-1.jpg"
+    ],
+    "match": "close",
+    "source": "free-exercise-db",
+    "note": "Shown with a barbell. Do it with hands on hips and no weight."
+   },
+   "count": "10 reps"
+  },
+  "pullup": {
+   "name": "Pull-up",
+   "group": "1A",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Assisted pull-up machine",
+     "cue": "At 3x8, take off 5–10 lb of assistance. Go to rung 2 when you are on the lightest setting.",
+     "media": {
+      "frames": [
+       "media/band-pullup-0.jpg",
+       "media/band-pullup-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "No open photo of the assisted machine found. This shows the band-assisted version, the plan's no-machine option: loop a band over the bar and stand or kneel in it."
+     },
+     "load": {
+      "label": "Assistance",
+      "unit": "lb",
+      "direction": "down",
+      "step": "5–10"
+     }
+    },
+    {
+     "name": "Negative pull-ups",
+     "cue": "Step up so your chin is over the bar, lower yourself in 5 seconds.",
+     "media": {
+      "frames": [
+       "media/pullup-1.jpg",
+       "media/pullup-0.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db",
+      "note": "Start at the top, take 5 seconds to reach the bottom."
+     }
+    },
+    {
+     "name": "Pull-ups",
+     "cue": "Full hang to chin over bar.",
+     "media": {
+      "frames": [
+       "media/pullup-0.jpg",
+       "media/pullup-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Weighted pull-ups",
+     "cue": "Dumbbell between your feet, +5 lb at each 3x8.",
+     "media": {
+      "frames": [
+       "media/weighted-pullup-0.jpg",
+       "media/weighted-pullup-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown with a dip belt. A dumbbell between your feet works the same way."
+     },
+     "load": {
+      "label": "Added weight",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5
+     },
+     "final": true
+    }
+   ],
+   "note": "No assisted machine? Loop a long resistance band over the bar, kneel or stand in it, and move from thicker bands to thinner ones."
+  },
+  "squat": {
+   "name": "Squat",
+   "group": "1B",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Box squat",
+     "cue": "Sit to a bench and stand, bodyweight.",
+     "media": {
+      "frames": [
+       "media/bench-squat-0.jpg",
+       "media/bench-squat-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown holding dumbbells. On this rung use no weight."
+     }
+    },
+    {
+     "name": "Goblet squat",
+     "cue": "Hold one dumbbell at your chest, +5 lb at each 3x8. Switch to rung 3 at 3x8 with 40 lb.",
+     "media": {
+      "frames": [
+       "media/goblet-squat-0.jpg",
+       "media/goblet-squat-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Dumbbell",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "switchAt": 40
+     },
+     "warmupSet": "Before your 3 work sets, do 1 easy set of 5 at about half your work weight. It does not count."
+    },
+    {
+     "name": "Barbell back squat",
+     "cue": "Start with the empty bar, +5 lb at each 3x8. Then keep adding 5 lb.",
+     "media": {
+      "frames": [
+       "media/back-squat-0.jpg",
+       "media/back-squat-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Bar total",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "start": 45
+     },
+     "warmupSet": "Before your 3 work sets, do 1 easy set of 5 at about half your work weight. It does not count.",
+     "final": true
+    }
+   ]
+  },
+  "dip": {
+   "name": "Dip",
+   "group": "2A",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Assisted dip machine",
+     "cue": "At 3x8, take off 5–10 lb. Go to rung 2 on the lightest setting.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture of the assisted dip machine found yet. The movement is the same as rung 3 with a knee pad pushing you up."
+     },
+     "load": {
+      "label": "Assistance",
+      "unit": "lb",
+      "direction": "down",
+      "step": "5–10"
+     }
+    },
+    {
+     "name": "Negative dips",
+     "cue": "Start at the top, lower in 5 seconds.",
+     "media": {
+      "frames": [
+       "media/dips-1.jpg",
+       "media/dips-0.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db",
+      "note": "Start at the top, take 5 seconds to reach the bottom."
+     }
+    },
+    {
+     "name": "Parallel-bar dips",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/dips-1.jpg",
+       "media/dips-0.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Weighted dips",
+     "cue": "Dumbbell between your feet, +5 lb at each 3x8.",
+     "media": {
+      "frames": [
+       "media/dips-1.jpg",
+       "media/dips-0.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown without the added weight."
+     },
+     "load": {
+      "label": "Added weight",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5
+     },
+     "final": true
+    }
+   ],
+   "alternatives": [
+    {
+     "name": "Seated dumbbell overhead press",
+     "cue": "If dips bother your shoulders, swap the whole dip ladder for this. +5 lb per hand at each 3x8.",
+     "media": {
+      "frames": [
+       "media/db-press-0.jpg",
+       "media/db-press-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Per hand",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5
+     },
+     "warmupSet": "Before your 3 work sets, do 1 easy set of 5 at about half your work weight. It does not count.",
+     "id": "dip-alt-ohp"
+    }
+   ],
+   "note": "No assisted machines? Loop a long resistance band over the bars, kneel or stand in it, and move from thicker bands to thinner ones."
+  },
+  "hinge": {
+   "name": "Hinge (Romanian deadlift)",
+   "group": "2B",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Dumbbell Romanian deadlift",
+     "cue": "+5 lb per hand at each 3x8. Switch to rung 2 at 3x8 with 30 lb dumbbells.",
+     "media": {
+      "frames": [
+       "media/db-rdl-0.jpg",
+       "media/db-rdl-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Per hand",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "switchAt": 30
+     },
+     "warmupSet": "Before your 3 work sets, do 1 easy set of 5 at about half your work weight. It does not count."
+    },
+    {
+     "name": "Barbell Romanian deadlift",
+     "cue": "Start with the empty bar, +5 lb at each 3x8. Then keep adding 5 lb.",
+     "media": {
+      "frames": [
+       "media/bb-rdl-1.jpg",
+       "media/bb-rdl-0.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Bar total",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "start": 45
+     },
+     "warmupSet": "Before your 3 work sets, do 1 easy set of 5 at about half your work weight. It does not count.",
+     "final": true
+    }
+   ]
+  },
+  "row": {
+   "name": "Row",
+   "group": "3A",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Inverted row, bar at chest height",
+     "cue": "Under a Smith machine or rack bar set at chest height, body leaning back.",
+     "media": {
+      "frames": [
+       "media/inverted-row-0.jpg",
+       "media/inverted-row-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Inverted row, bar at hip height",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/inverted-row-0.jpg",
+       "media/inverted-row-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Inverted row, bar on lowest notch",
+     "cue": "Body flat.",
+     "media": {
+      "frames": [
+       "media/inverted-row-0.jpg",
+       "media/inverted-row-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Inverted row, feet on a bench",
+     "cue": "Then a weight plate on your chest.",
+     "media": {
+      "frames": [
+       "media/inverted-row-0.jpg",
+       "media/inverted-row-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown with feet on the floor. Put your heels up on a bench."
+     },
+     "load": {
+      "label": "Plate on chest",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "optional": true
+     },
+     "final": true
+    }
+   ]
+  },
+  "pushup": {
+   "name": "Push-up",
+   "group": "3B",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    5,
+    8
+   ],
+   "rest": 90,
+   "rungs": [
+    {
+     "name": "Incline push-up, hands on a Smith bar at hip height",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/incline-pushup-0.jpg",
+       "media/incline-pushup-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown on a box. Use a Smith bar set at hip height."
+     }
+    },
+    {
+     "name": "Incline push-up, hands on a flat bench",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/incline-pushup-0.jpg",
+       "media/incline-pushup-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Floor push-up",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/pushup-0.jpg",
+       "media/pushup-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Push-up, feet up on a bench",
+     "cue": "Then a weight plate on your back.",
+     "media": {
+      "frames": [
+       "media/feet-up-pushup-0.jpg",
+       "media/feet-up-pushup-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Plate on back",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5,
+      "optional": true
+     },
+     "final": true
+    }
+   ]
+  },
+  "core": {
+   "name": "Plank / ab wheel",
+   "group": "4A",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    8,
+    12
+   ],
+   "rest": 60,
+   "rungs": [
+    {
+     "name": "Plank",
+     "cue": "3 x 20 s. Add 5 s each workout. Move on at 3 x 60 s.",
+     "media": {
+      "frames": [
+       "media/plank-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "type": "time",
+     "seconds": {
+      "start": 20,
+      "step": 5,
+      "max": 60
+     }
+    },
+    {
+     "name": "Kneeling ab-wheel rollout, short range",
+     "cue": "Roll toward a wall that stops you.",
+     "media": {
+      "frames": [
+       "media/ab-wheel-0.jpg",
+       "media/ab-wheel-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Kneeling ab-wheel rollout, full range",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/ab-wheel-0.jpg",
+       "media/ab-wheel-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Kneeling ab-wheel rollout, slow lowering",
+     "cue": "Same, lowering for 3 seconds each rep.",
+     "media": {
+      "frames": [
+       "media/ab-wheel-0.jpg",
+       "media/ab-wheel-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "final": true
+    }
+   ]
+  },
+  "pallof": {
+   "name": "Cable Pallof press",
+   "group": "4B",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    8,
+    12
+   ],
+   "rest": 60,
+   "rungs": [
+    {
+     "name": "Cable Pallof press",
+     "cue": "Start light. At 3x12 per side, add one stack step. Keep adding one step.",
+     "media": {
+      "frames": [
+       "media/pallof-0.jpg",
+       "media/pallof-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     },
+     "load": {
+      "label": "Stack",
+      "unit": "step",
+      "direction": "up",
+      "step": 1
+     },
+     "final": true
+    }
+   ],
+   "perSide": true
+  },
+  "backext": {
+   "name": "Back extension",
+   "group": "4C",
+   "kind": "ladder",
+   "type": "reps",
+   "sets": 3,
+   "reps": [
+    8,
+    12
+   ],
+   "rest": 60,
+   "rungs": [
+    {
+     "name": "45° back extension",
+     "cue": "Arms crossed.",
+     "media": {
+      "frames": [
+       "media/back-ext-0.jpg",
+       "media/back-ext-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Weighted back extension",
+     "cue": "Hold a plate to your chest, +5 lb at each 3x12. Keep adding 5 lb.",
+     "media": {
+      "frames": [
+       "media/back-ext-0.jpg",
+       "media/back-ext-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown without the plate. Hug a plate to your chest."
+     },
+     "load": {
+      "label": "Plate",
+      "unit": "lb",
+      "direction": "up",
+      "step": 5
+     },
+     "final": true
+    }
+   ]
+  },
+  "cd-fold": {
+   "name": "Standing forward fold",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 30,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Standing forward fold",
+     "cue": "Feet hip-width, knees soft, let your upper body hang.",
+     "media": {
+      "frames": [
+       "media/forward-fold-0.jpg",
+       "media/forward-fold-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Knees should stay soft, not locked like in the picture."
+     }
+    }
+   ]
+  },
+  "cd-hipflexor": {
+   "name": "Kneeling hip flexor stretch",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 30,
+   "perSide": true,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Kneeling hip flexor stretch",
+     "cue": "One knee down on a mat, other foot in front. Squeeze the glute of the down leg and shift your hips forward.",
+     "media": {
+      "frames": [
+       "media/kneeling-hip-flexor-0.jpg",
+       "media/kneeling-hip-flexor-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    }
+   ]
+  },
+  "cd-chest": {
+   "name": "Chest stretch on a rack",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 30,
+   "perSide": true,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Chest stretch on a rack",
+     "cue": "Forearm on the upright, elbow at shoulder height, turn your body away.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    }
+   ]
+  },
+  "cd-lat": {
+   "name": "Lat stretch on a rack",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 30,
+   "perSide": true,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Lat stretch on a rack",
+     "cue": "Grab an upright at hip height, sit your hips back and let your side lengthen.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    }
+   ]
+  },
+  "cd-child": {
+   "name": "Child's pose",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 30,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Child's pose",
+     "cue": "Knees wide, arms forward, forehead down.",
+     "media": {
+      "frames": [
+       "media/childs-pose-0.jpg",
+       "media/childs-pose-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    }
+   ]
+  },
+  "st-cardio": {
+   "name": "Easy cardio",
+   "kind": "task",
+   "cue": "5 minutes, easy pace, to warm up before stretching.",
+   "media": {
+    "frames": [
+     "media/bike-0.jpg",
+     "media/bike-1.jpg"
+    ],
+    "match": "exact",
+    "source": "free-exercise-db"
+   },
+   "seconds": 300
+  },
+  "st-catcow": {
+   "name": "Cat-cow",
+   "kind": "task",
+   "cue": "On hands and knees: round your back up (cat), then let your belly drop and look up (cow). Move slowly with your breath.",
+   "media": {
+    "frames": [
+     "media/cat-0.jpg",
+     "media/cat-1.jpg"
+    ],
+    "match": "close",
+    "source": "free-exercise-db",
+    "note": "Shows the rounded 'cat' half. For 'cow', let your belly sink and lift your chest and gaze."
+   },
+   "count": "10 slow reps"
+  },
+  "st-wgs": {
+   "name": "World's greatest stretch",
+   "kind": "task",
+   "cue": "Lunge, hand inside front foot, rotate and reach to the ceiling.",
+   "media": {
+    "frames": [
+     "media/wgs-0.jpg",
+     "media/wgs-1.jpg"
+    ],
+    "match": "close",
+    "source": "free-exercise-db",
+    "note": "Shows the lunge and hand-down part. Then rotate your chest open and reach that arm to the ceiling."
+   },
+   "count": "5 per side",
+   "perSide": true
+  },
+  "st-hamstring": {
+   "name": "Hamstrings",
+   "kind": "hold",
+   "target": "Hamstrings",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Lying hamstring stretch with a towel",
+     "cue": "Towel or strap around your foot.",
+     "media": {
+      "frames": [
+       "media/lying-hamstring-0.jpg",
+       "media/lying-hamstring-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db",
+      "note": "Shown with a band; a towel or strap is the same."
+     }
+    },
+    {
+     "name": "Standing forward fold, knees soft",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/forward-fold-0.jpg",
+       "media/forward-fold-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Keep knees soft, not locked."
+     }
+    },
+    {
+     "name": "Seated pike",
+     "cue": "Legs straight, fold from the hips.",
+     "media": {
+      "frames": [
+       "media/seated-fold-0.jpg",
+       "media/seated-fold-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Fold from the hips with a long back rather than hugging your thighs."
+     }
+    }
+   ],
+   "perSide": true,
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-hipflexor": {
+   "name": "Hip flexors",
+   "kind": "hold",
+   "target": "Front of hips",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Kneeling hip flexor stretch",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/kneeling-hip-flexor-0.jpg",
+       "media/kneeling-hip-flexor-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Kneeling hip flexor stretch + overhead reach",
+     "cue": "Same, plus reach the same-side arm overhead and lean away.",
+     "media": {
+      "frames": [
+       "media/kneeling-hip-flexor-0.jpg",
+       "media/kneeling-hip-flexor-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Add the overhead reach with the arm on the kneeling-leg side."
+     }
+    },
+    {
+     "name": "Couch stretch",
+     "cue": "Back knee at the foot of a bench, shin up against it.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    }
+   ],
+   "perSide": true,
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-glutes": {
+   "name": "Glutes",
+   "kind": "hold",
+   "target": "Glutes",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Figure-4 on your back",
+     "cue": "",
+     "media": {
+      "frames": [
+       "media/figure-4-0.jpg",
+       "media/figure-4-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Pigeon with front shin across a bench",
+     "cue": "",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Pigeon on the floor",
+     "cue": "",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    }
+   ],
+   "perSide": true,
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-inner": {
+   "name": "Inner thighs",
+   "kind": "hold",
+   "target": "Inner thighs",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Butterfly",
+     "cue": "Sitting, soles together, knees out.",
+     "media": {
+      "frames": [
+       "media/butterfly-0.jpg",
+       "media/butterfly-1.jpg"
+      ],
+      "match": "close",
+      "source": "free-exercise-db",
+      "note": "Shown with hands behind the head; holding your feet is fine."
+     }
+    },
+    {
+     "name": "Frog stretch",
+     "cue": "On all fours, knees wide, sit hips back.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Seated straddle",
+     "cue": "Walk your hands forward.",
+     "media": {
+      "frames": [
+       "media/straddle-0.jpg",
+       "media/straddle-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    }
+   ],
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-squat": {
+   "name": "Deep squat",
+   "kind": "hold",
+   "target": "Hips, ankles",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Deep squat hold, holding a rack upright",
+     "cue": "",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Squat hold with a light dumbbell at your chest",
+     "cue": "As a counterweight.",
+     "media": {
+      "frames": [
+       "media/goblet-squat-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    },
+    {
+     "name": "Free squat hold",
+     "cue": "Elbows pushing knees out.",
+     "media": {
+      "frames": [
+       "media/squat-hold-0.jpg"
+      ],
+      "match": "close",
+      "source": "Wikimedia Commons",
+      "note": "He sits on a low block. Hold it without one, elbows pushing your knees out."
+     }
+    }
+   ],
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-lats": {
+   "name": "Lats, shoulders",
+   "kind": "hold",
+   "target": "Lats, shoulders",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Bench prayer stretch",
+     "cue": "Kneel, elbows on a bench, hands together, sink your chest down.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Bench prayer stretch with a PVC pipe",
+     "cue": "Held overhead.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Relaxed dead hang",
+     "cue": "From the pull-up bar.",
+     "media": {
+      "frames": [
+       "media/pullup-0.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db",
+      "note": "The bottom of a pull-up: arms straight, shoulders relaxed."
+     }
+    }
+   ],
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-chest": {
+   "name": "Chest",
+   "kind": "hold",
+   "target": "Chest",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Rack chest stretch",
+     "cue": "Elbow at shoulder height.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Rack chest stretch, hand higher",
+     "cue": "Arm at about 45° above shoulder.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    },
+    {
+     "name": "Rack chest stretch, step further through",
+     "cue": "Either version.",
+     "media": {
+      "frames": [],
+      "match": "missing",
+      "note": "No accurate openly licensed picture found yet."
+     }
+    }
+   ],
+   "perSide": true,
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-lowback": {
+   "name": "Low back, abs",
+   "kind": "hold",
+   "target": "Low back, abs",
+   "holds": 2,
+   "seconds": 30,
+   "rungs": [
+    {
+     "name": "Sphinx",
+     "cue": "Lie face down, prop up on forearms.",
+     "media": {
+      "frames": [
+       "media/sphinx-0.jpg"
+      ],
+      "match": "exact",
+      "source": "Wikimedia Commons"
+     }
+    },
+    {
+     "name": "Cobra",
+     "cue": "Push up on straight arms, hips stay down.",
+     "media": {
+      "frames": [
+       "media/cobra-0.jpg"
+      ],
+      "match": "exact",
+      "source": "Wikimedia Commons",
+      "note": "Arms straight, hips stay on the floor."
+     }
+    },
+    {
+     "name": "Cobra with glute squeeze",
+     "cue": "2-second squeeze of the glutes each breath.",
+     "media": {
+      "frames": [
+       "media/cobra-0.jpg"
+      ],
+      "match": "close",
+      "source": "Wikimedia Commons",
+      "note": "Same cobra. Add a 2-second glute squeeze each breath."
+     }
+    }
+   ],
+   "levels": [
+    30,
+    45,
+    60
+   ]
+  },
+  "st-child": {
+   "name": "Child's pose",
+   "kind": "hold",
+   "holds": 1,
+   "seconds": 60,
+   "fixed": true,
+   "rungs": [
+    {
+     "name": "Child's pose",
+     "cue": "Knees wide, arms forward, forehead down. Relax.",
+     "media": {
+      "frames": [
+       "media/childs-pose-0.jpg",
+       "media/childs-pose-1.jpg"
+      ],
+      "match": "exact",
+      "source": "free-exercise-db"
+     }
+    }
+   ]
+  }
+ },
+ "credits": [
+  {
+   "source": "free-exercise-db",
+   "url": "https://github.com/yuhonas/free-exercise-db",
+   "license": "Unlicense (public domain dedication)"
+  },
+  {
+   "source": "Wikimedia Commons",
+   "url": "https://commons.wikimedia.org",
+   "license": "Sphinx: Christy Collins, CC BY-SA 3.0. Cobra: Kennguru, CC BY 3.0. Squat hold: robzabelyoga.com, CC BY-SA 4.0"
+  }
+ ]
+}
