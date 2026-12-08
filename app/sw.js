@@ -1,6 +1,6 @@
 /* Offline support. Bump VERSION whenever any app file or plan.json changes,
-   so phones pick up the new version (tools/bump_version.py does it). */
-const VERSION = 'catapp-3';
+   so phones pick up the new version (python3 tools/plan_tool.py bump does it). */
+const VERSION = 'catapp-4';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'plan.json', 'manifest.webmanifest',
   'img/cat.svg', 'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];
 
@@ -21,7 +21,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('catapp-') && k !== VERSION) await caches.delete(k); // only our own old caches
     await self.clients.claim();
   })());
 });

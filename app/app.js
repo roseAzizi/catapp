@@ -25,7 +25,82 @@ const CAT_LINES = ['Mrrp! Let’s go 💪','You’re doing paw-some!','One more 
 const KEY = 'catapp.v1';
 const blank = () => ({ v: 1, queueIndex: 0, logs: [], progress: {}, draft: null,
   period: { days: {} }, settings: { fertility: false, catPhoto: null } });
-let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return blank(); } })();
+/* Every value read from storage or a backup file goes through clean(), so a
+   damaged or hand-edited backup can neither break the app nor inject markup. */
+const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isKey = v => typeof v === 'string' && /^[\w:-]{1,60}$/.test(v);
+const num = (v, d = null) => typeof v === 'number' && Number.isFinite(v) ? v : d;
+const txt = (v, max = 200) => typeof v === 'string' ? v.slice(0, max) : undefined;
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const arr = v => Array.isArray(v) ? v : [];
+const PHOTO_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+const cleanSets = v => arr(v).slice(0, 20).map(x => num(x));
+function cleanEntry(v) {
+  v = obj(v); const o = {};
+  if (typeof v.done === 'boolean') o.done = v.done;
+  if (num(v.rung) != null) o.rung = Math.max(0, Math.floor(v.rung));
+  if (isKey(v.alt)) o.alt = v.alt; else if ('alt' in v) o.alt = null;
+  if (num(v.level) != null) o.level = v.level;
+  if (Array.isArray(v.holds)) o.holds = v.holds.slice(0, 20).map(Boolean); else if (num(v.holds) != null) o.holds = v.holds;
+  if (typeof v.easy === 'boolean') o.easy = v.easy;
+  if ('load' in v) o.load = num(v.load);
+  if (Array.isArray(v.sets)) o.sets = cleanSets(v.sets);
+  for (const k of ['rungName', 'unit']) if (txt(v[k], 80) !== undefined) o[k] = txt(v[k], 80);
+  if (txt(v.type, 10)) o.type = txt(v.type, 10);
+  return o;
+}
+function cleanEntries(v) { const o = {}; for (const [k, e] of Object.entries(obj(v))) if (isKey(k)) o[k] = cleanEntry(e); return o; }
+function cleanLog(v) {
+  v = obj(v); if (!isDay(v.date) || !isKey(v.session)) return null;
+  const o = { id: isKey(v.id) ? v.id : uid(), date: v.date, session: v.session, startedAt: num(v.startedAt, 0), finishedAt: num(v.finishedAt, 0), entries: cleanEntries(v.entries) };
+  if (v.session === 'alt') { o.activity = txt(v.activity, 40) || 'Other'; o.minutes = num(v.minutes); }
+  return o;
+}
+function cleanDraft(v) {
+  if (!v || typeof v !== 'object') return null;
+  const o = cleanLog(v); if (!o || o.session === 'alt') return null;
+  if (num(v.cursor) != null) o.cursor = Math.max(0, Math.floor(v.cursor));
+  return o;
+}
+function cleanProg(v) {
+  const o = {};
+  for (const [k, p0] of Object.entries(obj(v))) {
+    if (!isKey(k)) continue; const p = obj(p0), q = {};
+    for (const f of ['rung', 'level', 'lastTarget']) if (num(p[f]) != null) q[f] = p[f];
+    if ('load' in p) q.load = num(p.load);
+    if ('lastLoad' in p) q.lastLoad = num(p.lastLoad);
+    for (const f of ['alt', 'loadFor', 'lastKey']) if (isKey(p[f])) q[f] = p[f];
+    if (Array.isArray(p.lastSets)) q.lastSets = cleanSets(p.lastSets);
+    o[k] = q;
+  }
+  return o;
+}
+const FLOW_IDS = ['spotting', 'light', 'medium', 'heavy'];
+function cleanDays(v) {
+  const o = {};
+  for (const [d, p0] of Object.entries(obj(v))) {
+    if (!isDay(d)) continue; const p = obj(p0), q = {};
+    if (FLOW_IDS.includes(p.flow)) q.flow = p.flow;
+    for (const g of ['symptoms', 'mood']) { const a = arr(p[g]).filter(x => typeof x === 'string' && x.length <= 40).slice(0, 30); if (a.length) q[g] = a; }
+    if (txt(p.note, 2000)) q.note = txt(p.note, 2000);
+    if (Object.keys(q).length) o[d] = q;
+  }
+  return o;
+}
+function clean(raw) {
+  const v = obj(raw), s = obj(v.settings), b = blank();
+  b.queueIndex = Math.max(0, Math.floor(num(v.queueIndex, 0)));
+  b.logs = arr(v.logs).map(cleanLog).filter(Boolean);
+  b.progress = cleanProg(v.progress);
+  b.draft = cleanDraft(v.draft);
+  b.paused = cleanDraft(v.paused);
+  b.period = { days: cleanDays(obj(v.period).days) };
+  b.settings = { fertility: s.fertility === true, catPhoto: typeof s.catPhoto === 'string' && s.catPhoto.length < 2e6 && PHOTO_RE.test(s.catPhoto) ? s.catPhoto : null };
+  const nm = txt(s.petName, 20); if (nm && nm.trim()) b.settings.petName = nm.trim();
+  if (isDay(v.startDate)) b.startDate = v.startDate;
+  return b;
+}
+let S = (() => { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return blank(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage full?'); } };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -36,7 +111,7 @@ let openTasks = new Set();
 
 /* ---------------- plan helpers ---------------- */
 const EX = id => P.exercises[id];
-const sTitle = l => l.session === 'alt' ? (l.activity || 'Other activity') : P.sessions[l.session].title;
+const sTitle = l => l.session === 'alt' ? (l.activity || 'Other activity') : (P.sessions[l.session] || { title: 'Workout' }).title;
 const isWorkout = l => l.session !== 'alt';
 const catSrc = () => S.settings.catPhoto || 'img/cat.svg';
 function rungOf(id, entry) {
@@ -220,7 +295,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------------- media ---------------- */
 function mediaHTML(m, big) {
-  if (!m || !m.frames || !m.frames.length) return `<div class="media gap"><div><img class="gapcat" src="${catSrc()}" alt=""><div class="small"><b>No picture yet</b></div><div class="tiny muted">${esc(m && m.note || 'Follow the description below.')}</div></div></div>`;
+  if (!m || !m.frames || !m.frames.length) return `<div class="media gap"><div><img class="gapcat" src="${esc(catSrc())}" alt=""><div class="small"><b>No picture yet</b></div><div class="tiny muted">${esc(m && m.note || 'Follow the description below.')}</div></div></div>`;
   return `<div class="media" data-frames="${m.frames.length}" data-act="media">
     ${m.frames.map((f, i) => `<img src="${esc(f)}" alt="" class="${i ? '' : 'on'}" loading="lazy" decoding="async">`).join('')}
     ${m.match === 'close' ? '<span class="badge close">Close match</span>' : ''}</div>`;
@@ -237,7 +312,7 @@ setInterval(() => {
 /* ---------------- the character (pet) ----------------
    Power is recomputed from the logs every time, so editing or deleting a log just works.
    Tuning numbers live in plan.json under "pet". */
-const PET = () => P.pet || { name: 'Mochi', start: 50, workout: 10, streakBonus: 2, streakBonusMax: 10, altActivity: 4, restDaysPerWeek: 3, skip: 6, skipEscalate: 4, skipMax: 20, stages: [{ min: 0, id: 'okay', label: 'Okay' }], altActivities: ['Other'] };
+const PET = () => P.pet || { name: 'Creature', start: 50, workout: 10, streakBonus: 2, streakBonusMax: 10, altActivity: 4, restDaysPerWeek: 3, skip: 6, skipEscalate: 4, skipMax: 20, stages: [{ min: 0, id: 'okay', label: 'Okay' }], altActivities: ['Other'] };
 const petName = () => S.settings.petName || PET().name;
 const monday = d => addDays(d, -((parse(d).getDay() + 6) % 7));
 function petState(logs = S.logs) {
@@ -264,23 +339,39 @@ function petState(logs = S.logs) {
   return { power: Math.round(power), streak, best, restLeft, stage, lastSkip };
 }
 function creatureSVG(stageId, size = 132) {
-  const st = { mighty: { k: 1.06, fill: '#fff' }, strong: { k: 1.03, fill: '#fff' }, okay: { k: 1, fill: '#fff' }, weak: { k: .92, fill: '#F6F0F2' }, exhausted: { k: .86, fill: '#ECE4E8', squash: .82 } }[stageId] || { k: 1, fill: '#fff' };
-  const sy = st.squash || 1, ty = 186 - 186 * sy;
-  const band = (stageId === 'strong' || stageId === 'mighty') ? '<path d="M44 84 Q100 70 156 84 L154 96 Q100 82 46 96 Z" fill="#E8839F" stroke="#4A3540" stroke-width="3" stroke-linejoin="round"/><path d="M152 88 l16 -8 -2 14 z M152 92 l14 8 -14 4 z" fill="#E8839F" stroke="#4A3540" stroke-width="2.5" stroke-linejoin="round"/>' : '';
-  const arms = stageId === 'mighty' ? '<g fill="#fff" stroke="#4A3540" stroke-width="3.5"><path d="M42 152 Q14 152 12 128 Q12 112 26 116 Q30 128 40 132"/><path d="M158 152 Q186 152 188 128 Q188 112 174 116 Q170 128 160 132"/><circle cx="18" cy="116" r="8"/><circle cx="182" cy="116" r="8"/></g><g fill="#FFD66E" stroke="#4A3540" stroke-width="1.6" stroke-linejoin="round"><path d="M24 60 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M176 52 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/></g>' : '';
-  const sweat = (stageId === 'weak' || stageId === 'exhausted') ? '<path d="M150 70 Q158 84 150 90 Q142 84 150 70 Z" fill="#BFE0F5" stroke="#4A3540" stroke-width="2.5" stroke-linejoin="round"/>' : '';
-  const zz = stageId === 'exhausted' ? '<g fill="none" stroke="#8A6F7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M160 30 h12 l-12 12 h12"/><path d="M178 12 h8 l-8 8 h8"/></g>' : '';
-  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="${esc(petName())}, ${stageId}">
-    <ellipse cx="100" cy="186" rx="${56 * st.k}" ry="6" fill="#F3BACB" opacity=".55"/>
-    <g transform="translate(100 186) scale(${st.k} ${st.k * sy}) translate(-100 -186)">${arms}
-      <path d="M52 66 L58 30 Q60 26 64 29 L86 50 Q100 46 114 50 L136 29 Q140 26 142 30 L148 66 Q170 90 168 124 Q164 176 100 178 Q36 176 32 124 Q30 90 52 66 Z" fill="${st.fill}" stroke="#4A3540" stroke-width="4" stroke-linejoin="round"/>
-      ${band}<ellipse cx="76" cy="114" rx="5.5" ry="7" fill="#2E2228"/><ellipse cx="124" cy="114" rx="5.5" ry="7" fill="#2E2228"/>
-      <ellipse cx="62" cy="130" rx="10" ry="5.5" fill="#FFB8CB" opacity="${stageId === 'exhausted' ? .4 : stageId === 'weak' ? .65 : 1}"/><ellipse cx="138" cy="130" rx="10" ry="5.5" fill="#FFB8CB" opacity="${stageId === 'exhausted' ? .4 : stageId === 'weak' ? .65 : 1}"/>
-      <path d="M94 126 Q97 130 100 126 Q103 130 106 126" fill="none" stroke="#2E2228" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${sweat}</g>${zz}</svg>`;
+  const st = { mighty: { k: 1.06, fill: '#fff' }, strong: { k: 1.03, fill: '#fff' }, okay: { k: 1, fill: '#fff' }, weak: { k: .93, fill: '#F4EEF1', droop: 28 }, exhausted: { k: .88, fill: '#E4DDE2', squash: .84, droop: 62 } }[stageId] || { k: 1, fill: '#fff' };
+  const sy = st.squash || 1, sad = !!st.droop, ink = '#4A3540', eye = '#2E2228';
+  const band = (stageId === 'strong' || stageId === 'mighty') ? `<path d="M44 84 Q100 70 156 84 L154 96 Q100 82 46 96 Z" fill="#E8839F" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M152 88 l16 -8 -2 14 z M152 92 l14 8 -14 4 z" fill="#E8839F" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
+  const arms = stageId === 'mighty' ? `<g fill="#fff" stroke="${ink}" stroke-width="3.5"><path d="M42 152 Q14 152 12 128 Q12 112 26 116 Q30 128 40 132"/><path d="M158 152 Q186 152 188 128 Q188 112 174 116 Q170 128 160 132"/><circle cx="18" cy="116" r="8"/><circle cx="182" cy="116" r="8"/></g><g fill="#FFD66E" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"><path d="M24 60 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M176 52 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/></g>` : '';
+  // happy stages: one outline with pointy ears. Sad stages: ears drawn separately so they can droop.
+  const body = sad
+    ? `<g fill="${st.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"><path transform="rotate(${-st.droop} 66 64)" d="M50 74 L58 30 Q60 26 64 29 L90 56 Z"/><path transform="rotate(${st.droop} 134 64)" d="M150 74 L142 30 Q140 26 136 29 L110 56 Z"/>
+       <path d="M52 66 Q100 46 148 66 Q170 90 168 124 Q164 176 100 178 Q36 176 32 124 Q30 90 52 66 Z"/></g>`
+    : `<path d="M52 66 L58 30 Q60 26 64 29 L86 50 Q100 46 114 50 L136 29 Q140 26 142 30 L148 66 Q170 90 168 124 Q164 176 100 178 Q36 176 32 124 Q30 90 52 66 Z" fill="${st.fill}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
+  const eyes = sad
+    ? `<ellipse cx="76" cy="116" rx="6.5" ry="8" fill="${eye}"/><ellipse cx="124" cy="116" rx="6.5" ry="8" fill="${eye}"/><circle cx="78.5" cy="112.5" r="2.4" fill="#fff"/><circle cx="126.5" cy="112.5" r="2.4" fill="#fff"/>
+       <path d="M62 101 L86 93 M138 101 L114 93" stroke="${eye}" stroke-width="3.2" stroke-linecap="round"/>`
+    : `<ellipse cx="76" cy="114" rx="5.5" ry="7" fill="${eye}"/><ellipse cx="124" cy="114" rx="5.5" ry="7" fill="${eye}"/>`;
+  const cheekOp = stageId === 'exhausted' ? .3 : stageId === 'weak' ? .6 : 1;
+  const mouth = stageId === 'exhausted' ? `<path d="M88 144 Q92 136 96 140 Q100 134 104 140 Q108 136 112 144" fill="none" stroke="${eye}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+    : stageId === 'weak' ? `<path d="M91 140 Q100 131 109 140" fill="none" stroke="${eye}" stroke-width="3" stroke-linecap="round"/>`
+    : `<path d="M94 126 Q97 130 100 126 Q103 130 106 126" fill="none" stroke="${eye}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tear = (x, y, cls) => `<path class="${cls}" d="M${x} ${y} Q${x + 6} ${y + 10} ${x} ${y + 14} Q${x - 6} ${y + 10} ${x} ${y} Z" fill="#9FD3F2" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  const tears = stageId === 'weak' ? tear(70, 126, 'tear')
+    : stageId === 'exhausted' ? `<path d="M72 124 Q66 146 70 170 M128 124 Q134 146 130 170" fill="none" stroke="#9FD3F2" stroke-width="7" stroke-linecap="round" opacity=".9"/>${tear(70, 128, 'tear')}${tear(130, 128, 'tear late')}` : '';
+  const puddle = stageId === 'exhausted' ? `<ellipse cx="100" cy="188" rx="74" ry="9" fill="#BFE3F7" stroke="${ink}" stroke-width="2" opacity=".85"/>` : '';
+  const cloud = stageId === 'exhausted' ? `<g transform="translate(0 26)"><g class="rain"><path d="M64 26 Q64 10 82 12 Q90 0 106 6 Q122 0 128 16 Q142 16 140 30 Q102 36 64 26 Z" fill="#C9C2CC" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+      <g stroke="#9FD3F2" stroke-width="3" stroke-linecap="round"><path class="drop" d="M78 38 l-3 8"/><path class="drop late" d="M100 38 l-3 8"/><path class="drop" d="M122 38 l-3 8"/></g></g></g>` : '';
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="${esc(petName())}, ${stageId}" class="creature ${stageId}">
+    ${puddle || `<ellipse cx="100" cy="186" rx="${56 * st.k}" ry="6" fill="#F3BACB" opacity=".55"/>`}
+    <g transform="translate(100 186) scale(${st.k} ${st.k * sy}) translate(-100 -186)">${arms}${body}
+      ${band}${eyes}
+      <ellipse cx="62" cy="132" rx="10" ry="5.5" fill="#FFB8CB" opacity="${cheekOp}"/><ellipse cx="138" cy="132" rx="10" ry="5.5" fill="#FFB8CB" opacity="${cheekOp}"/>
+      ${mouth}${tears}</g>${cloud}</svg>`;
 }
-function catHTML(ps) { return S.settings.catPhoto ? `<img src="${catSrc()}" alt="Cat">` : creatureSVG((ps || petState()).stage.id); }
+function catHTML(ps) { return S.settings.catPhoto ? `<img src="${esc(catSrc())}" alt="Cat">` : creatureSVG((ps || petState()).stage.id); }
 function petCard(ps) {
-  const c = PET(), msg = { mighty: 'is MIGHTY. Look at those arms.', strong: 'is feeling strong!', okay: 'is doing okay.', weak: 'is getting weak. Feed it a workout?', exhausted: 'is exhausted. It needs you!' }[ps.stage.id] || '';
+  const c = PET(), msg = { mighty: 'is MIGHTY. Look at those arms.', strong: 'is feeling strong!', okay: 'is doing okay.', weak: 'is getting weak and sad. Feed it a workout?', exhausted: 'is exhausted and crying. It needs you!' }[ps.stage.id] || '';
   return `<div class="card"><div class="between"><div><h3>${esc(petName())} ${esc(msg)}</h3>
       <div class="small muted" style="margin-top:2px">${ps.streak ? `🔥 ${ps.streak} workout streak · ` : ''}${ps.restLeft} rest day${ps.restLeft === 1 ? '' : 's'} left this week</div></div><span class="pill">${esc(ps.stage.label)}</span></div>
     <div class="prog-bar" style="height:10px;margin-top:10px"><i style="width:${ps.power}%"></i></div>
@@ -295,6 +386,78 @@ function altSheet() {
     <button class="btn sage" style="margin-top:16px" data-act="alt-save">Save</button>`, { num: 30, act: acts[0], day: today() });
 }
 
+/* ---------------- creature talk ----------------
+   Everything here is computed on the phone from the clock, the calendar and
+   your own logs. No internet, no location. */
+const MOON_REF = Date.UTC(2000, 0, 6, 18, 14), MOON_LEN = 29.530588853;
+const moonPhase = (d = new Date()) => (((d - MOON_REF) / 86400000 / MOON_LEN) % 1 + 1) % 1; // 0 new, .5 full
+function thanksgiving(y) { const d = new Date(y, 10, 1); return 1 + ((4 - d.getDay() + 7) % 7) + 21; }
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function talkPools() {
+  const now = new Date(), h = now.getHours(), m = now.getMonth(), dt = now.getDate(), dow = now.getDay(), t = today();
+  const ps = petState(), st = todayStatus(), stage = ps.stage.id;
+  const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const lastW = S.logs.filter(isWorkout).reduce((x, l) => l.date > x ? l.date : x, '');
+  const since = lastW ? diffDays(lastW, t) : null;
+  const together = S.startDate ? Math.max(0, diffDays(S.startDate, t)) : 0;
+  const status = [], world = [], special = [];
+
+  // how the creature feels
+  if (stage === 'exhausted') status.push('I’m so tired… please don’t forget about me 😢', 'I can’t really feel my paws anymore…', 'It’s cold and rainy over here.', 'I’ll still be here. Waiting. Always.', 'Even a short walk would help me so much…', 'I dreamt we lifted together. It was nice. Then I woke up.', 'Is it something I did? 🥺', 'I keep the light on for you.');
+  else if (stage === 'weak') status.push('I’m feeling a little wobbly…', 'My tummy is rumbly. A workout would help…', 'I saved you a spot on the mat.', 'I keep looking at the door, waiting for you.', 'Did you forget about me? 🥺', 'I tried a push-up alone. It didn’t go well.');
+  else if (stage === 'okay') status.push('I’m doing okay! A workout would make me strong 🐾', 'Feed me reps, please 🍣', ...CAT_LINES);
+  else if (stage === 'strong') status.push('I feel strong today! Thank you 💕', 'Look how fluffy I am when I’m healthy ✨', ...CAT_LINES);
+  else status.push('Look at these ARMS 💪', 'I could lift a whole fish!', 'I’m the strongest creature in the world, because of you.', ...CAT_LINES);
+  if (since != null && since >= 3 && (stage === 'weak' || stage === 'exhausted')) status.push(`It’s been ${since} days since we trained. I counted every one.`, `${since} days… I miss you.`);
+  if (ps.streak >= 3) status.push(`${ps.streak} workouts in a row! I’m glowing ✨`);
+  if (st.done.length) status.push('We did it today! I feel stronger already 💪', 'Best day ever. Nap time now 😴', 'Thank you for feeding me today 💕');
+  else if (st.blocked) status.push('Rest day. Muscles grow while we nap 💤', 'Stretch with me? Slow and cozy.');
+  const pd = S.period.days[t];
+  if (pd && isPeriodFlow(pd.flow)) status.push('Period day. Be gentle with yourself, I’m right here 🌸', 'Heating pad and snacks? I’ll keep you company 🍫');
+
+  // the real world
+  if (h < 5) world.push(`Shh, it’s ${time}. Shouldn’t we be asleep? 🌙`, 'Midnight snack? I won’t tell.');
+  else if (h < 9) world.push('Early bird! The world is still quiet ☀️', `It’s ${time}. Good morning, sleepy head.`);
+  else if (h < 12) world.push('Morning! Did you drink some water yet? 💧', 'Breakfast was good, right? Protein! 🍳');
+  else if (h < 14) world.push('Lunch time! Feed us both 🍙', `It’s ${time}. Halfway through the day!`);
+  else if (h < 17) world.push('Afternoon slump? A few stretches help.', 'Is it nap o’clock yet? 😴');
+  else if (h < 21) world.push('Evening! Perfect time to lift.', `It’s ${time}. What did you have for dinner?`);
+  else world.push('Getting late. Wind down with a stretch? 🌙', 'Bedtime soon. Sleep is when we get strong.');
+  if (dow === 1) world.push('Monday! Fresh week, fresh gains.');
+  if (dow === 5) world.push('It’s Friday!! 🎉');
+  if (dow === 0 || dow === 6) world.push('Weekend! Let’s do something fun.');
+  if (m === 11 || m <= 1) world.push('Brr, it’s winter. Cozy socks on? 🧦', 'It gets dark so early. I’m extra sleepy.', 'I want to curl up under a blanket with you.');
+  else if (m <= 4) world.push('Spring! Everything smells like flowers 🌷', 'The days are getting longer ☀️');
+  else if (m <= 7) world.push('Summer sun! Stay hydrated ☀️', 'Too hot to be this fluffy 🥵');
+  else world.push('Crunchy leaf season 🍂', 'Sweater weather! My favorite.');
+  const mp = moonPhase(now), night = h >= 17 || h < 5;
+  if (night && Math.abs(mp - .5) < .035) special.push('It’s a full moon tonight! Go look 🌕');
+  else if (night && (mp < .035 || mp > .965)) special.push('New moon tonight. Perfect for stargazing ✨');
+  else if (night) world.push(mp < .5 ? 'The moon is growing tonight 🌒' : 'The moon is shrinking tonight 🌘');
+
+  // special days (fixed dates)
+  const md = `${m + 1}-${dt}`;
+  const days = { '1-1': 'Happy New Year! 🎆 Let’s get strong together this year.', '2-14': 'Happy Valentine’s Day! I love you 💕', '3-17': 'Happy St. Patrick’s Day! 🍀', '10-31': 'Happy Halloween! I’m dressed as a cat 🎃', '12-24': 'It’s Christmas Eve! ✨', '12-25': 'Merry Christmas! 🎄 You’re my favorite present.', '12-31': 'Last day of the year! We made it.' };
+  if (days[md]) special.push(days[md]);
+  if (m === 10 && dt === thanksgiving(now.getFullYear())) special.push('Happy Thanksgiving! I’m thankful for you 🦃');
+  if (m === 11 && dt < 24) special.push(`Only ${25 - dt} sleeps till Christmas! 🎄`);
+  if (together === 0) special.push(`Hi! I’m ${petName()}. I get strong when you work out 🐾`);
+  else if (together % 100 === 0 || together === 30 || together % 365 === 0 || (together < 30 && together % 7 === 0)) special.push(`We’ve been together ${together} days! 💕`);
+  return { status, world, special, sad: stage === 'weak' || stage === 'exhausted' };
+}
+let speech = { text: '', key: '' };
+function creatureLine(fresh) {
+  const p = talkPools(), key = petState().stage.id + (todayStatus().done.length ? '+' : '');
+  if (!fresh && speech.text && speech.key === key) return speech.text;
+  let pool = p.special.length && Math.random() < (p.sad ? .2 : .5) ? p.special : Math.random() < (p.sad ? .75 : .5) ? p.status : p.world;
+  if (pool.length > 1) pool = pool.filter(x => x !== speech.text);
+  speech = { text: pickOne(pool.length ? pool : p.status), key };
+  return speech.text;
+}
+function sayNew() { const el = $('#speech'); if (!el) return; el.classList.add('fade'); setTimeout(() => { el.textContent = creatureLine(true); el.classList.remove('fade'); }, 250); }
+setInterval(() => { if (P && tab === 'today' && !S.draft && document.visibilityState === 'visible' && Math.random() < .4) sayNew(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && tab === 'today' && !S.draft) { speech.text = ''; render(); } });
+
 /* ---------------- views ---------------- */
 const ICON_GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -303,7 +466,12 @@ function render() {
   document.body.classList.toggle('in-workout', !!S.draft);
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const y = window.scrollY;
-  $('#view').innerHTML = S.draft ? viewWorkout() : ({ today: viewToday, calendar: viewCalendar, progress: viewProgress, cycle: viewCycle }[tab])();
+  try { $('#view').innerHTML = S.draft ? viewWorkout() : ({ today: viewToday, calendar: viewCalendar, progress: viewProgress, cycle: viewCycle }[tab])(); }
+  catch (err) { // never leave a blank screen: offer a way out
+    console.error(err);
+    $('#view').innerHTML = `<div class="card" style="margin-top:40px"><h2>Something went wrong</h2><p class="small muted" style="margin:8px 0 14px">Your saved data could not be shown. Save a backup first, then erase to start fresh.</p>
+      <div class="btn-row"><button class="btn small" data-act="export">Save a backup</button><button class="btn danger small" data-act="reset">Erase all data</button></div></div>`;
+  }
   window.scrollTo(0, y);
 }
 
@@ -319,20 +487,20 @@ function viewToday() {
     const names = st.done.map(sTitle).join(' + ');
     hero = `<div class="hero rest"><div class="kicker">Today</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat">${catHTML(ps)}</button>
       <h2>All done! 🎉</h2><p class="sub">${esc(names)} logged. Next time: <b>${esc(ses.title)}</b>.</p>
-      <div class="speech" id="speech">Time for a cat nap.</div>
+      <div class="speech" id="speech" data-act="say">${esc(creatureLine())}</div>
       <div class="btn-row" style="margin-top:14px"><button class="btn ghost small" data-act="start" data-s="${exp}">Do ${esc(ses.title.toLowerCase())} anyway</button></div></div>`;
   } else if (st.blocked) {
     const opt = (P.schedule.optional || [])[0];
     hero = `<div class="hero rest"><div class="kicker">Rest day suggested</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat">${catHTML(ps)}</button>
       <h2>Rest or stretch 💤</h2><p class="sub">You did ${esc(ses.title.toLowerCase())} yesterday. Leave a day between strength days.</p>
-      <div class="speech" id="speech">A walk is great today.</div>
+      <div class="speech" id="speech" data-act="say">${esc(creatureLine())}</div>
       <div style="margin-top:14px;display:grid;gap:10px">${opt ? `<button class="btn lav" data-act="start" data-s="${opt}">Optional ${esc(P.sessions[opt].title.toLowerCase())}</button>` : ''}
       <button class="btn ghost" data-act="start" data-s="${exp}">Start ${esc(ses.title.toLowerCase())} anyway</button></div></div>`;
   } else {
     hero = `<div class="hero ${exp === 'stretch' ? 'stretch' : ''}"><div class="kicker">Up next</div>
       <button class="cat-btn${photo}" data-act="start" data-s="${exp}" aria-label="Start ${esc(ses.title)}">${catHTML(ps)}<span class="tap">Start!</span></button>
       <h2>${esc(ses.title)}</h2><p class="sub">About ${ses.minutes} min · ${sessionBlurb(exp)}</p>
-      <div class="speech" id="speech">${CAT_LINES[new Date().getDate() % CAT_LINES.length]}</div>
+      <div class="speech" id="speech" data-act="say">${esc(creatureLine())}</div>
       <div style="margin-top:14px"><button class="btn ${sessionStyle(exp)}" data-act="start" data-s="${exp}">Start ${esc(ses.title.toLowerCase())}</button></div></div>`;
   }
   const cyc = cycleInfo();
@@ -466,8 +634,8 @@ function streak() { // consecutive weeks (Mon-start) with >=1 workout, counting 
 function daySheet(day) {
   const l = logsOn(day), pd = S.period.days[day] || {};
   const logs = l.length ? l.map(x => `<div class="card"><div class="between"><h3>${esc(sTitle(x))}</h3><span class="pill ${x.session === 'stretch' ? 'lav' : x.session === 'alt' ? 'sage' : ''}">${new Date(x.finishedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
-      <div class="hist" style="margin-top:6px">${Object.entries(x.entries).filter(([id, v]) => EX(id) && EX(id).kind !== 'task').map(([id, v]) => `<div><b>${esc(EX(id).name)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${v.load} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => s == null ? '–' : s).join(', ') + (v.type === 'time' ? ' s' : '') : `${v.holds} × ${v.level} s${v.easy ? ' (easy)' : ''}`}</div>`).join('') || `<span class="muted">${x.session === 'alt' ? `${x.minutes ? x.minutes + ' min · ' : ''}keeps ${esc(petName())} fed` : 'Warm-up only'}</span>`}</div>
-      <button class="btn danger small" style="margin-top:10px" data-act="del-log" data-id="${x.id}">Delete this workout</button></div>`).join('') : `<p class="muted small" style="margin-bottom:12px">No workout logged.</p>`;
+      <div class="hist" style="margin-top:6px">${Object.entries(x.entries).filter(([id, v]) => EX(id) && EX(id).kind !== 'task').map(([id, v]) => `<div><b>${esc(EX(id).name)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${esc(v.load)} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => s == null ? '–' : esc(s)).join(', ') + (v.type === 'time' ? ' s' : '') : `${esc(v.holds)} × ${esc(v.level)} s${v.easy ? ' (easy)' : ''}`}</div>`).join('') || `<span class="muted">${x.session === 'alt' ? `${x.minutes ? esc(x.minutes) + ' min · ' : ''}keeps ${esc(petName())} fed` : 'Warm-up only'}</span>`}</div>
+      <button class="btn danger small" style="margin-top:10px" data-act="del-log" data-id="${esc(x.id)}">Delete this workout</button></div>`).join('') : `<p class="muted small" style="margin-bottom:12px">No workout logged.</p>`;
   openSheet(`<div class="grab"></div><h2>${fmtDate(day)}</h2>${logs}<h3 style="margin:8px 0 2px">Cycle log</h3>${periodForm(day, pd)}`);
 }
 
@@ -481,8 +649,8 @@ function viewProgress() {
     const r = e.kind === 'hold' ? e.rungs[p.rung || 0] : rungOf(id, en);
     const hist = S.logs.filter(l => l.entries[id]).slice(-8);
     const vals = hist.map(l => { const v = l.entries[id]; return v.sets ? v.sets.reduce((a, b) => a + (b || 0), 0) + (v.rung || 0) * 30 + (v.load || 0) : v.level + v.rung * 60; });
-    const img = r.media && r.media.frames[0] ? `<img src="${r.media.frames[0]}" alt="">` : `<img src="${catSrc()}" alt="" style="object-fit:contain">`;
-    const sub = e.kind === 'hold' ? `Rung ${(p.rung || 0) + 1} · ${p.level || e.seconds} s holds` : `${p.alt ? 'Swap' : 'Rung ' + ((p.rung || 0) + 1)}${p.load != null && r.load ? ` · ${p.load} ${r.load.unit}` : ''}${p.lastSets ? ` · last ${p.lastSets.map(s => s ?? '–').join('/')}` : ''}`;
+    const img = r.media && r.media.frames[0] ? `<img src="${r.media.frames[0]}" alt="">` : `<img src="${esc(catSrc())}" alt="" style="object-fit:contain">`;
+    const sub = e.kind === 'hold' ? `Rung ${(p.rung || 0) + 1} · ${p.level || e.seconds} s holds` : `${p.alt ? 'Swap' : 'Rung ' + ((p.rung || 0) + 1)}${p.load != null && r.load ? ` · ${esc(p.load)} ${r.load.unit}` : ''}${p.lastSets ? ` · last ${p.lastSets.map(s => s ?? '–').join('/')}` : ''}`;
     return `<button class="pr-row" style="width:100%;text-align:left" data-act="ex-hist" data-id="${id}">${img}<div class="grow"><div style="font-weight:800">${esc(e.name)}</div>
       <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div><div class="tiny muted">${esc(sub)}</div></div>${spark(vals)}</button>`;
   };
@@ -505,7 +673,7 @@ function exHistSheet(id) {
     <div class="field-l">Current rung (used next workout)</div>
     <select data-act="set-rung" data-id="${id}" style="width:100%;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:16px">${opts}</select>
     <div class="field-l">History</div>
-    <div class="card hist">${hist.length ? hist.map(l => { const v = l.entries[id]; return `<div><b>${fmtDate(l.date)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${v.load} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => s ?? '–').join(', ') + (v.type === 'time' ? ' s' : '') : `${v.holds} × ${v.level} s`}</div>`; }).join('') : '<span class="muted">Nothing logged yet.</span>'}</div>`);
+    <div class="card hist">${hist.length ? hist.map(l => { const v = l.entries[id]; return `<div><b>${fmtDate(l.date)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${esc(v.load)} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => esc(s ?? '–')).join(', ') + (v.type === 'time' ? ' s' : '') : `${esc(v.holds)} × ${esc(v.level)} s`}</div>`; }).join('') : '<span class="muted">Nothing logged yet.</span>'}</div>`);
 }
 
 /* ---------------- cycle tracking ---------------- */
@@ -550,7 +718,7 @@ function viewCycle() {
   const C = 2 * Math.PI * 82, frac = c.lastStart ? Math.min(1, c.day / c.avg) : 0;
   const ring = `<div class="ring-big"><svg width="190" height="190"><circle cx="95" cy="95" r="82" fill="none" stroke="var(--rose-100)" stroke-width="14"/>
      <circle cx="95" cy="95" r="82" fill="none" stroke="var(--rose)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg>
-     <div class="c">${c.lastStart ? `<span>Cycle day</span><b>${c.day}</b><span>${c.daysToNext > 0 ? `period in ~${c.daysToNext} d` : c.daysToNext === 0 ? 'period due today' : `${-c.daysToNext} d late (est.)`}</span>` : `<img src="${catSrc()}" alt="" style="width:90px;height:90px;border-radius:50%;object-fit:cover"><span>No cycle logged yet</span>`}</div></div>`;
+     <div class="c">${c.lastStart ? `<span>Cycle day</span><b>${c.day}</b><span>${c.daysToNext > 0 ? `period in ~${c.daysToNext} d` : c.daysToNext === 0 ? 'period due today' : `${-c.daysToNext} d late (est.)`}</span>` : `<img src="${esc(catSrc())}" alt="" style="width:90px;height:90px;border-radius:50%;object-fit:cover"><span>No cycle logged yet</span>`}</div></div>`;
   const stats = c.lastStart ? `<div class="row" style="gap:8px;margin-top:6px"><div class="stat"><b>${c.avg} d</b><span>${c.cycles ? 'Avg cycle' : 'Cycle (default)'}</span></div>
       <div class="stat"><b>${c.avgP} d</b><span>Avg period</span></div><div class="stat"><b>${fmtDate(c.next).replace(/^\w+ /, '')}</b><span>Next (est.)</span></div></div>` : '';
   const yd = S.period.days[addDays(t, -1)], ongoing = !!(yd && isPeriodFlow(yd.flow));
@@ -583,7 +751,7 @@ function periodForm(day, pd) {
   return `<div class="field-l">Flow</div><div class="chips">${FLOWS.map(([v, l]) => chip('flow', v, l, pd.flow === v, 'rose')).join('')}</div>
     <div class="field-l">Symptoms</div><div class="chips">${SYMPTOMS.map(s => chip('symptoms', s, s, (pd.symptoms || []).includes(s))).join('')}</div>
     <div class="field-l">Mood</div><div class="chips">${MOODS.map(s => chip('mood', s, s, (pd.mood || []).includes(s))).join('')}</div>
-    <div class="field-l">Notes</div><textarea data-act="pnote" data-d="${day}" placeholder="Anything else?">${esc(pd.note || '')}</textarea>
+    <div class="field-l">Notes</div><textarea data-act="pnote" data-d="${day}" maxlength="2000" placeholder="Anything else?">${esc(pd.note || '')}</textarea>
     <button class="btn" style="margin-top:14px" data-act="close-sheet">Done</button>`;
 }
 function setPeriod(day, fn) {
@@ -636,7 +804,7 @@ function settingsSheet() {
       <input type="checkbox" data-act="fert" ${S.settings.fertility ? 'checked' : ''} style="width:26px;height:26px;accent-color:var(--pink-500)"></div></div>
     <div class="card"><h3>Backup</h3><p class="small muted" style="margin:6px 0 10px">Everything lives only on this phone. Deleting the app deletes it, so save a backup now and then (Files, AirDrop, Notes).</p>
       <div class="btn-row"><button class="btn small" data-act="export">Save backup</button><label class="btn ghost small" style="width:auto">Restore<input type="file" accept="application/json,.json" data-act="import" hidden></label></div></div>
-    <div class="card"><h3>About</h3><p class="small muted" style="margin-top:6px">Plan: ${esc(P.title)}. Exercise photos: ${P.credits.map(c => `${esc(c.source)} (${esc(c.license)})`).join(', ')}. Cat drawn for this app.</p>
+    <div class="card"><h3>About</h3><p class="small muted" style="margin-top:6px">Plan: ${esc(P.title)}. Exercise photos: ${P.credits.map(c => c.work ? `“${esc(c.work)}” by ${esc(c.author)}, <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.source)}</a>, <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.source)}</a> (${esc(c.license)})`).join('; ')}. Cat drawn for this app.</p>
       <button class="btn danger small" style="margin-top:12px" data-act="reset">Erase all data</button></div>
     <button class="btn" data-act="close-sheet">Done</button>`);
 }
@@ -656,7 +824,7 @@ function celebrate(msgs, log) {
   for (let i = 0; i < 40; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = Math.random() * .8 + 's'; c.appendChild(p); }
   document.body.appendChild(c); setTimeout(() => c.remove(), 3500);
   const mins = Math.max(1, Math.round((log.finishedAt - log.startedAt) / 60000));
-  openSheet(`<div class="grab"></div><div class="celebrate">${S.settings.catPhoto ? `<img src="${catSrc()}" alt="" style="border-radius:50%;object-fit:cover">` : `<div class="bouncy">${creatureSVG(after.stage.id, 130)}</div>`}<h2 style="margin-top:8px">Purr-fect! Workout saved</h2>
+  openSheet(`<div class="grab"></div><div class="celebrate">${S.settings.catPhoto ? `<img src="${esc(catSrc())}" alt="" style="border-radius:50%;object-fit:cover">` : `<div class="bouncy">${creatureSVG(after.stage.id, 130)}</div>`}<h2 style="margin-top:8px">Purr-fect! Workout saved</h2>
     <p style="font-weight:800;color:var(--sage-600);margin-top:4px">${esc(petName())} +${after.power - before.power} power${after.streak > 1 ? ` · 🔥 ${after.streak} streak` : ''}${after.stage.id !== before.stage.id ? ` · now ${esc(after.stage.label)}!` : ''}</p>
     <p class="sub">${esc(P.sessions[log.session].title)} · ${mins} min · next up: ${esc(P.sessions[expectedSession()].title)}</p></div>
     ${msgs.length ? `<div class="card"><h3>Level ups 🎉</h3><div class="hist" style="margin-top:6px">${msgs.map(m => `<div>${esc(m)}</div>`).join('')}</div></div>` : '<div class="card soft"><p class="small">Same numbers or one more rep next time. Slow and steady wins. 🐾</p></div>'}
@@ -671,7 +839,8 @@ document.addEventListener('click', ev => {
   switch (a) {
     case 'tab': tab = el.dataset.t; window.scrollTo(0, 0); render(); break;
     case 'start': if (d) { render(); break; } startWorkout(el.dataset.s); break;
-    case 'cat-pet': { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); const s = $('#speech'); if (s) s.textContent = CAT_LINES[Math.floor(Math.random() * CAT_LINES.length)]; break; }
+    case 'say': sayNew(); break;
+    case 'cat-pet': { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); sayNew(); break; }
     case 'settings': settingsSheet(); break;
     case 'rules': rulesSheet(); break;
     case 'close-sheet': closeSheet(); break;
@@ -730,7 +899,7 @@ document.addEventListener('change', ev => {
   if (a === 'fert') { S.settings.fertility = el.checked; save(); }
   if (a === 'set-rung') { const p = prog(el.dataset.id), e = EX(el.dataset.id); p.rung = +el.value; p.alt = null; if (e.kind !== 'hold') { p.load = startLoad(e.rungs[p.rung]); p.loadFor = 'r' + p.rung; } save(); toast('Saved for next workout'); }
   if (a === 'cat-file' && el.files[0]) resizeImage(el.files[0], 320).then(url => { S.settings.catPhoto = url; save(); settingsSheet(); toast('New cat! 🐱'); });
-  if (a === 'import' && el.files[0]) el.files[0].text().then(txt => { try { const o = JSON.parse(txt); if (!o || !o.logs) throw 0; S = Object.assign(blank(), o); save(); closeSheet(); toast('Backup restored'); } catch { toast('That file is not a catapp backup'); } });
+  if (a === 'import' && el.files[0]) el.files[0].text().then(raw => { try { const o = JSON.parse(raw); if (!o || !Array.isArray(o.logs)) throw 0; S = clean(o); save(); closeSheet(); toast('Backup restored'); } catch { toast('That file is not a catapp backup'); } });
 });
 document.addEventListener('input', ev => { const el = ev.target; if (el.dataset.act === 'pet-name') { S.settings.petName = el.value.trim() || undefined; save(); } if (el.dataset.act === 'pnote') setPeriod(el.dataset.d, pd => { pd.note = el.value || undefined; }); });
 $('#tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab'); if (!b) return; tab = b.dataset.tab; window.scrollTo(0, 0); render(); });
@@ -766,6 +935,7 @@ fetch('plan.json', { cache: 'no-cache' }).then(r => r.json()).then(p => {
   P = p;
   if (!S.startDate) { S.startDate = S.logs.reduce((m, l) => l.date < m ? l.date : m, today()); save(); }
   if (S.draft && !P.sessions[S.draft.session]) S.draft = null;
+  if (S.paused && !P.sessions[S.paused.session]) S.paused = null;
   if (S.draft) { // drop entries for exercises removed from the plan, add new ones
     const ses = P.sessions[S.draft.session];
     ses.blocks.forEach(b => b.items.forEach(id => { if (!S.draft.entries[id]) S.draft.entries[id] = newEntry(id); }));

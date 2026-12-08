@@ -28,7 +28,7 @@ app/                       everything the phone downloads (deploy this folder as
 ## Golden rules
 
 1. **The plan document is the source of truth.** The content of `plan.json` must match the
-   plan the person agreed to (originally https://claude.ai/artifact/UGfYYSqRDqniSyXkFogXtp).
+   plan the person agreed to.
    Do not invent exercises, sets, reps or rest times. If a change is unclear, ask the person.
 2. **Never change the meaning of existing ids** (`pullup`, `st-hamstring`, ...). Logged history
    and progress are stored by id. Add a new id for a new exercise; renaming the `name` is fine.
@@ -57,7 +57,7 @@ Top level:
 | `rules`, `firstWeek`, `stretchRule` | text shown in "How it works" |
 | `sessions` | `{id: {title, minutes, blocks: [...]}}` |
 | `exercises` | `{id: exercise}` |
-| `credits` | `[{source, url, license}]` shown in Settings > About |
+| `credits` | `[{source, url, license}]`, plus `work, author, licenseUrl` for a single photo (needed for CC BY / BY-SA). Shown with links in Settings > About |
 
 A **block** is `{id, title, subtitle?, style, rest?, items: [exercise ids]}`. Styles:
 
@@ -112,7 +112,7 @@ Frames play in a loop like a slow GIF (1.3 s each), so put them in movement orde
 One frame is fine for holds. Animated GIFs also work as a single frame. Video is not supported yet;
 if you add it, keep files small (under about 1 MB) because everything is cached offline on the phone.
 
-## The character (Mochi)
+## The character (default name "Creature")
 
 The start button shows a simple creature whose look follows a **power** score from 0 to 100
 (stages: Exhausted, Weak, Okay, Strong, Mighty). `petState()` in app.js recomputes it from the logs
@@ -127,6 +127,15 @@ every time, starting at `pet.start` on the first day the app was used (`startDat
 All these numbers live in `plan.json` under `"pet"`, together with the stage thresholds and the list of
 other activities. The drawing is `creatureSVG()` in app.js (the default `img/cat.svg` is the "okay" look, used for the icon).
 The person can rename the character and replace the picture in Settings.
+
+Weak and Exhausted are drawn to look very sad on purpose (drooping ears, frown, tears; Exhausted adds a
+rain cloud and a puddle). The person asked for this so a skipped week feels guilty.
+
+**Talking.** The speech bubble on Today comes from `talkPools()` / `creatureLine()` in app.js. Lines depend on
+the stage, streak, days since the last workout, today's status, a period day, the local time, weekday,
+season, moon phase (computed offline), fixed holidays, Christmas countdown and days together. A new line is
+picked when the app opens, when the bubble or the creature is tapped, and now and then while Today is open.
+It uses no internet and no location: keep it that way (weather would need both).
 
 ## Common changes
 

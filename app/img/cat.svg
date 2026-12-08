@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Mochi cat">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Creature">
   <ellipse cx="100" cy="182" rx="56" ry="6" fill="#F3BACB" opacity=".55"/>
   <path d="M52 66 L58 30 Q60 26 64 29 L86 50 Q100 46 114 50 L136 29 Q140 26 142 30 L148 66 Q170 90 168 124 Q164 176 100 178 Q36 176 32 124 Q30 90 52 66 Z" fill="#fff" stroke="#4A3540" stroke-width="4" stroke-linejoin="round"/>
   <ellipse cx="76" cy="114" rx="5.5" ry="7" fill="#2E2228"/>
