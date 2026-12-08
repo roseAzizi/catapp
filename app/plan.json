@@ -1433,5 +1433,56 @@
    "url": "https://commons.wikimedia.org",
    "license": "Sphinx: Christy Collins, CC BY-SA 3.0. Cobra: Kennguru, CC BY 3.0. Squat hold: robzabelyoga.com, CC BY-SA 4.0"
   }
- ]
+ ],
+ "pet": {
+  "name": "Mochi",
+  "about": "The character's power (0-100) is recalculated from your logs every time. Plan workouts feed it, streaks feed it more, other activities keep it barely fed (small gain, never above altCap), and empty days beyond the weekly rest allowance (the plan's 3 rest days) starve it, harder for each skip in a row.",
+  "start": 50,
+  "workout": 10,
+  "streakBonus": 2,
+  "streakBonusMax": 10,
+  "altActivity": 3,
+  "restDaysPerWeek": 3,
+  "skip": 6,
+  "skipEscalate": 4,
+  "skipMax": 20,
+  "stages": [
+   {
+    "min": 85,
+    "id": "mighty",
+    "label": "Mighty"
+   },
+   {
+    "min": 65,
+    "id": "strong",
+    "label": "Strong"
+   },
+   {
+    "min": 35,
+    "id": "okay",
+    "label": "Okay"
+   },
+   {
+    "min": 15,
+    "id": "weak",
+    "label": "Weak"
+   },
+   {
+    "min": 0,
+    "id": "exhausted",
+    "label": "Exhausted"
+   }
+  ],
+  "altActivities": [
+   "Jog / run",
+   "Walk",
+   "Bike",
+   "Swim",
+   "Class",
+   "Sport",
+   "Hike",
+   "Other"
+  ],
+  "altCap": 60
+ }
 }

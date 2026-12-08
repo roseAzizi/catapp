@@ -1,6 +1,6 @@
 /* Offline support. Bump VERSION whenever any app file or plan.json changes,
    so phones pick up the new version (tools/bump_version.py does it). */
-const VERSION = 'catapp-2';
+const VERSION = 'catapp-3';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'plan.json', 'manifest.webmanifest',
   'img/cat.svg', 'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];
 

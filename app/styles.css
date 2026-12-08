@@ -77,6 +77,10 @@ body.in-workout #view{padding-bottom:calc(var(--safe-b) + 110px)}
 .hero.rest{background:radial-gradient(#fff 1.6px,transparent 2px) 0 0/18px 18px,linear-gradient(180deg,var(--sage-300),var(--sage-100) 80%)}
 .cat-btn{width:150px;height:150px;border-radius:50%;margin:6px auto 6px;display:block;position:relative;
   background:radial-gradient(circle at 50% 42%,var(--pink-100) 0 60%,var(--pink-200) 61% 100%);box-shadow:0 10px 26px rgba(232,131,159,.35)}
+.cat-btn svg{margin-top:4px;transition:transform .25s}
+.cat-btn:active svg{transform:scale(.94) rotate(-4deg)}
+.wiggle svg{animation:wiggle 1.2s ease-in-out}
+.bouncy{display:inline-block;animation:bounce 1s ease-in-out infinite}
 .cat-btn img{width:132px;height:132px;margin-top:4px;object-fit:contain;transition:transform .25s}
 .cat-btn.photo img{border-radius:50%;object-fit:cover}
 .cat-btn.photo img{width:138px;height:138px;margin-top:6px}
@@ -189,7 +193,7 @@ textarea{width:100%;min-height:70px;border-radius:var(--r-md);border:1.5px solid
 .day.fert{background:var(--butter)}
 .dots{display:flex;gap:3px;height:6px}
 .dots i{width:6px;height:6px;border-radius:50%}
-.dots .s{background:var(--pink-500)} .dots .f{background:var(--lav-600)} .dots .p{background:var(--rose)}
+.dots .s{background:var(--pink-500)} .dots .f{background:var(--lav-600)} .dots .p{background:var(--rose)} .dots .a{background:var(--sage-600)}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2);margin-top:12px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}

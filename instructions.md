@@ -112,6 +112,22 @@ Frames play in a loop like a slow GIF (1.3 s each), so put them in movement orde
 One frame is fine for holds. Animated GIFs also work as a single frame. Video is not supported yet;
 if you add it, keep files small (under about 1 MB) because everything is cached offline on the phone.
 
+## The character (Mochi)
+
+The start button shows a simple creature whose look follows a **power** score from 0 to 100
+(stages: Exhausted, Weak, Okay, Strong, Mighty). `petState()` in app.js recomputes it from the logs
+every time, starting at `pet.start` on the first day the app was used (`startDate`):
+
+- Each plan workout: `+workout`, plus `streakBonus` per workout already in the current streak (capped at `streakBonusMax`).
+- Each "other activity" (jog, walk...): `+altActivity`, but never above `altCap`. It keeps the streak alive but doesn't grow it.
+- Each week (Mon-Sun) has `restDaysPerWeek` free empty days (the plan's 3 rest days; the first partial week gets a fair share).
+  Every empty day past that is a skip: `-(skip + skipEscalate x (skips in a row - 1))`, capped at `skipMax`, and the streak resets.
+- Today is never counted as a skip until it's over.
+
+All these numbers live in `plan.json` under `"pet"`, together with the stage thresholds and the list of
+other activities. The drawing is `creatureSVG()` in app.js (the default `img/cat.svg` is the "okay" look, used for the icon).
+The person can rename the character and replace the picture in Settings.
+
 ## Common changes
 
 - **Change sets, reps or rest:** edit the exercise (`sets`, `reps`, `rest`) or the block `rest`.
@@ -165,10 +181,11 @@ Keep the same URL: data is tied to the site's address, so a new URL starts with 
 ## Data model (localStorage key `catapp.v1`)
 
 ```
-{ v, queueIndex, logs: [{id, date, session, startedAt, finishedAt, entries: {exId: {...}}}],
+{ v, queueIndex, startDate, logs: [{id, date, session, startedAt, finishedAt, entries: {exId: {...}}}]
+         (session "alt" = other activity: {activity, minutes}),
   progress: {exId: {rung, alt, load, loadFor, lastSets, lastKey, lastLoad, lastTarget, level}},
   draft (workout in progress), paused, period: {days: {"YYYY-MM-DD": {flow, symptoms, mood, note}}},
-  settings: {fertility, catPhoto} }
+  settings: {fertility, catPhoto, petName} }
 ```
 Backups (Settings > Save backup) are this object as JSON. If you change its shape, keep reading
 old backups.

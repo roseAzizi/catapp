@@ -36,6 +36,8 @@ let openTasks = new Set();
 
 /* ---------------- plan helpers ---------------- */
 const EX = id => P.exercises[id];
+const sTitle = l => l.session === 'alt' ? (l.activity || 'Other activity') : P.sessions[l.session].title;
+const isWorkout = l => l.session !== 'alt';
 const catSrc = () => S.settings.catPhoto || 'img/cat.svg';
 function rungOf(id, entry) {
   const e = EX(id);
@@ -47,7 +49,7 @@ function lastLogOf(session) { for (let i = S.logs.length - 1; i >= 0; i--) if (S
 function logsOn(date) { return S.logs.filter(l => l.date === date); }
 function todayStatus() {
   const t = today(), exp = expectedSession();
-  const done = logsOn(t);
+  const done = logsOn(t).filter(isWorkout);
   const last = lastLogOf(exp);
   const blocked = (P.schedule.noBackToBack || []).includes(exp) && last && diffDays(last.date, t) <= 1 && last.date !== t;
   return { exp, done, blocked };
@@ -232,6 +234,67 @@ setInterval(() => {
   });
 }, 1300);
 
+/* ---------------- the character (pet) ----------------
+   Power is recomputed from the logs every time, so editing or deleting a log just works.
+   Tuning numbers live in plan.json under "pet". */
+const PET = () => P.pet || { name: 'Mochi', start: 50, workout: 10, streakBonus: 2, streakBonusMax: 10, altActivity: 4, restDaysPerWeek: 3, skip: 6, skipEscalate: 4, skipMax: 20, stages: [{ min: 0, id: 'okay', label: 'Okay' }], altActivities: ['Other'] };
+const petName = () => S.settings.petName || PET().name;
+const monday = d => addDays(d, -((parse(d).getDay() + 6) % 7));
+function petState(logs = S.logs) {
+  const c = PET(), t = today();
+  const first = logs.reduce((m, l) => l.date < m ? l.date : m, S.startDate || t);
+  let power = c.start, streak = 0, best = 0, miss = 0, restLeft = 0, lastSkip = null;
+  const byDay = {}; logs.forEach(l => (byDay[l.date] = byDay[l.date] || []).push(l));
+  const clamp = v => Math.max(0, Math.min(100, v));
+  for (let d = first; d <= t; d = addDays(d, 1)) {
+    if (d === first || d === monday(d)) { // new week: rest allowance (partial first week gets a fair share)
+      const left = 7 - diffDays(monday(d), d), sessions = 7 - c.restDaysPerWeek;
+      restLeft = left - Math.ceil(sessions * left / 7);
+    }
+    const l = byDay[d] || [], full = l.filter(isWorkout).length, alt = l.some(x => !isWorkout(x));
+    if (full) { for (let i = 0; i < Math.min(full, 2); i++) { streak++; power = clamp(power + c.workout + Math.min(c.streakBonusMax, c.streakBonus * (streak - 1))); } miss = 0; }
+    else if (alt) { if (power < (c.altCap ?? 60)) power = Math.min(c.altCap ?? 60, power + c.altActivity); miss = 0; }
+    else if (d < t) {
+      if (restLeft > 0) restLeft--;
+      else { miss++; streak = 0; lastSkip = d; power = clamp(power - Math.min(c.skipMax, c.skip + c.skipEscalate * (miss - 1))); }
+    }
+    best = Math.max(best, streak);
+  }
+  const stage = c.stages.find(s => power >= s.min) || c.stages[c.stages.length - 1];
+  return { power: Math.round(power), streak, best, restLeft, stage, lastSkip };
+}
+function creatureSVG(stageId, size = 132) {
+  const st = { mighty: { k: 1.06, fill: '#fff' }, strong: { k: 1.03, fill: '#fff' }, okay: { k: 1, fill: '#fff' }, weak: { k: .92, fill: '#F6F0F2' }, exhausted: { k: .86, fill: '#ECE4E8', squash: .82 } }[stageId] || { k: 1, fill: '#fff' };
+  const sy = st.squash || 1, ty = 186 - 186 * sy;
+  const band = (stageId === 'strong' || stageId === 'mighty') ? '<path d="M44 84 Q100 70 156 84 L154 96 Q100 82 46 96 Z" fill="#E8839F" stroke="#4A3540" stroke-width="3" stroke-linejoin="round"/><path d="M152 88 l16 -8 -2 14 z M152 92 l14 8 -14 4 z" fill="#E8839F" stroke="#4A3540" stroke-width="2.5" stroke-linejoin="round"/>' : '';
+  const arms = stageId === 'mighty' ? '<g fill="#fff" stroke="#4A3540" stroke-width="3.5"><path d="M42 152 Q14 152 12 128 Q12 112 26 116 Q30 128 40 132"/><path d="M158 152 Q186 152 188 128 Q188 112 174 116 Q170 128 160 132"/><circle cx="18" cy="116" r="8"/><circle cx="182" cy="116" r="8"/></g><g fill="#FFD66E" stroke="#4A3540" stroke-width="1.6" stroke-linejoin="round"><path d="M24 60 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M176 52 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/></g>' : '';
+  const sweat = (stageId === 'weak' || stageId === 'exhausted') ? '<path d="M150 70 Q158 84 150 90 Q142 84 150 70 Z" fill="#BFE0F5" stroke="#4A3540" stroke-width="2.5" stroke-linejoin="round"/>' : '';
+  const zz = stageId === 'exhausted' ? '<g fill="none" stroke="#8A6F7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M160 30 h12 l-12 12 h12"/><path d="M178 12 h8 l-8 8 h8"/></g>' : '';
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="${esc(petName())}, ${stageId}">
+    <ellipse cx="100" cy="186" rx="${56 * st.k}" ry="6" fill="#F3BACB" opacity=".55"/>
+    <g transform="translate(100 186) scale(${st.k} ${st.k * sy}) translate(-100 -186)">${arms}
+      <path d="M52 66 L58 30 Q60 26 64 29 L86 50 Q100 46 114 50 L136 29 Q140 26 142 30 L148 66 Q170 90 168 124 Q164 176 100 178 Q36 176 32 124 Q30 90 52 66 Z" fill="${st.fill}" stroke="#4A3540" stroke-width="4" stroke-linejoin="round"/>
+      ${band}<ellipse cx="76" cy="114" rx="5.5" ry="7" fill="#2E2228"/><ellipse cx="124" cy="114" rx="5.5" ry="7" fill="#2E2228"/>
+      <ellipse cx="62" cy="130" rx="10" ry="5.5" fill="#FFB8CB" opacity="${stageId === 'exhausted' ? .4 : stageId === 'weak' ? .65 : 1}"/><ellipse cx="138" cy="130" rx="10" ry="5.5" fill="#FFB8CB" opacity="${stageId === 'exhausted' ? .4 : stageId === 'weak' ? .65 : 1}"/>
+      <path d="M94 126 Q97 130 100 126 Q103 130 106 126" fill="none" stroke="#2E2228" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${sweat}</g>${zz}</svg>`;
+}
+function catHTML(ps) { return S.settings.catPhoto ? `<img src="${catSrc()}" alt="Cat">` : creatureSVG((ps || petState()).stage.id); }
+function petCard(ps) {
+  const c = PET(), msg = { mighty: 'is MIGHTY. Look at those arms.', strong: 'is feeling strong!', okay: 'is doing okay.', weak: 'is getting weak. Feed it a workout?', exhausted: 'is exhausted. It needs you!' }[ps.stage.id] || '';
+  return `<div class="card"><div class="between"><div><h3>${esc(petName())} ${esc(msg)}</h3>
+      <div class="small muted" style="margin-top:2px">${ps.streak ? `🔥 ${ps.streak} workout streak · ` : ''}${ps.restLeft} rest day${ps.restLeft === 1 ? '' : 's'} left this week</div></div><span class="pill">${esc(ps.stage.label)}</span></div>
+    <div class="prog-bar" style="height:10px;margin-top:10px"><i style="width:${ps.power}%"></i></div>
+    <div class="between" style="margin-top:10px"><span class="tiny muted">Power ${ps.power}/100</span><button class="btn ghost small" data-act="alt-open">+ Log other activity</button></div></div>`;
+}
+function altSheet() {
+  const acts = PET().altActivities;
+  openSheet(`<div class="grab"></div><h2>Other activity</h2><p class="sub">Not a plan workout, but it keeps ${esc(petName())} barely fed (and your streak alive).</p>
+    <div class="field-l">What did you do?</div><div class="chips" id="alt-acts">${acts.map((a, i) => `<button class="chip ${i ? '' : 'on'}" data-act="alt-pick" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+    <div class="field-l">Minutes (optional)</div><div class="num-row" style="margin:4px 0"><button data-act="num" data-d="-5">−</button><div class="big-num" id="num" style="font-size:40px">30</div><button data-act="num" data-d="5">+</button></div>
+    <div class="field-l">When</div><div class="chips">${[0, 1, 2].map(i => `<button class="chip ${i ? '' : 'on'}" data-act="alt-day" data-v="${addDays(today(), -i)}">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtDate(addDays(today(), -2))}</button>`).join('')}</div>
+    <button class="btn sage" style="margin-top:16px" data-act="alt-save">Save</button>`, { num: 30, act: acts[0], day: today() });
+}
+
 /* ---------------- views ---------------- */
 const ICON_GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -248,26 +311,26 @@ function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good mor
 function sessionStyle(s) { return s === 'stretch' ? 'lav' : ''; }
 
 function viewToday() {
-  const st = todayStatus(), t = today();
+  const st = todayStatus(), t = today(), ps = petState();
   const exp = st.exp, ses = P.sessions[exp];
   let hero;
   const photo = S.settings.catPhoto ? ' photo' : '';
   if (st.done.length) {
-    const names = st.done.map(l => P.sessions[l.session].title).join(' + ');
-    hero = `<div class="hero rest"><div class="kicker">Today</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat"><img src="${catSrc()}" alt="Cat"></button>
+    const names = st.done.map(sTitle).join(' + ');
+    hero = `<div class="hero rest"><div class="kicker">Today</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat">${catHTML(ps)}</button>
       <h2>All done! 🎉</h2><p class="sub">${esc(names)} logged. Next time: <b>${esc(ses.title)}</b>.</p>
       <div class="speech" id="speech">Time for a cat nap.</div>
       <div class="btn-row" style="margin-top:14px"><button class="btn ghost small" data-act="start" data-s="${exp}">Do ${esc(ses.title.toLowerCase())} anyway</button></div></div>`;
   } else if (st.blocked) {
     const opt = (P.schedule.optional || [])[0];
-    hero = `<div class="hero rest"><div class="kicker">Rest day suggested</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat"><img src="${catSrc()}" alt="Cat"></button>
+    hero = `<div class="hero rest"><div class="kicker">Rest day suggested</div><button class="cat-btn${photo}" data-act="cat-pet" aria-label="Pet the cat">${catHTML(ps)}</button>
       <h2>Rest or stretch 💤</h2><p class="sub">You did ${esc(ses.title.toLowerCase())} yesterday. Leave a day between strength days.</p>
       <div class="speech" id="speech">A walk is great today.</div>
       <div style="margin-top:14px;display:grid;gap:10px">${opt ? `<button class="btn lav" data-act="start" data-s="${opt}">Optional ${esc(P.sessions[opt].title.toLowerCase())}</button>` : ''}
       <button class="btn ghost" data-act="start" data-s="${exp}">Start ${esc(ses.title.toLowerCase())} anyway</button></div></div>`;
   } else {
     hero = `<div class="hero ${exp === 'stretch' ? 'stretch' : ''}"><div class="kicker">Up next</div>
-      <button class="cat-btn${photo}" data-act="start" data-s="${exp}" aria-label="Start ${esc(ses.title)}"><img src="${catSrc()}" alt="Cat"><span class="tap">Start!</span></button>
+      <button class="cat-btn${photo}" data-act="start" data-s="${exp}" aria-label="Start ${esc(ses.title)}">${catHTML(ps)}<span class="tap">Start!</span></button>
       <h2>${esc(ses.title)}</h2><p class="sub">About ${ses.minutes} min · ${sessionBlurb(exp)}</p>
       <div class="speech" id="speech">${CAT_LINES[new Date().getDate() % CAT_LINES.length]}</div>
       <div style="margin-top:14px"><button class="btn ${sessionStyle(exp)}" data-act="start" data-s="${exp}">Start ${esc(ses.title.toLowerCase())}</button></div></div>`;
@@ -278,7 +341,7 @@ function viewToday() {
       <div class="small muted">${cyc.lastStart ? (cyc.daysToNext > 0 ? `Period in about ${cyc.daysToNext} day${cyc.daysToNext === 1 ? '' : 's'}` : cyc.daysToNext === 0 ? 'Period expected today' : `Period ${-cyc.daysToNext} day${cyc.daysToNext === -1 ? '' : 's'} late (estimate)`) : 'Log your first period day'}</div></div></div><span class="pill rose">Log</span></button>`;
   const wk = weekStrip();
   return `<div class="top"><div><div class="sub">${fmtDate(today())}</div><h1>${greeting()} ✨</h1></div><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON_GEAR}</button></div>
-    ${hero}${wk}${cycCard}
+    ${hero}${petCard(ps)}${wk}${cycCard}
     <div class="card"><div class="between"><h3>The plan</h3><button class="link small" data-act="rules">How it works</button></div>
       <p class="small muted" style="margin-top:6px">Cycle: ${P.schedule.cycle.map(s => P.sessions[s].title).join(' → ')}. ${esc(P.schedule.note)}</p></div>`;
 }
@@ -290,7 +353,7 @@ function weekStrip() {
   let cells = '';
   for (let i = 0; i < 7; i++) {
     const day = addDays(mon, i), l = logsOn(day), pd = S.period.days[day];
-    const dots = l.map(x => `<i class="${x.session === 'stretch' ? 'f' : 's'}"></i>`).join('') + (pd && isPeriodFlow(pd.flow) ? '<i class="p"></i>' : '');
+    const dots = l.map(x => `<i class="${x.session === 'stretch' ? 'f' : x.session === 'alt' ? 'a' : 's'}"></i>`).join('') + (pd && isPeriodFlow(pd.flow) ? '<i class="p"></i>' : '');
     cells += `<button class="day ${day === t ? 'today' : ''}" data-act="day" data-d="${day}" style="aspect-ratio:auto;padding:6px 0"><span class="tiny muted">${DOW[i][0]}</span>${parse(day).getDate()}<span class="dots">${dots}</span></button>`;
   }
   return `<div class="card" style="padding:12px"><div class="cal">${cells}</div></div>`;
@@ -378,7 +441,7 @@ function viewCalendar() {
     const day = addDays(start, i), dd = parse(day); if (i >= 35 && dd.getMonth() !== m - 1) break;
     const l = logsOn(day), pd = S.period.days[day], isP = pd && isPeriodFlow(pd.flow);
     const cls = ['day', dd.getMonth() !== m - 1 ? 'out' : '', day === t ? 'today' : '', isP ? 'period' : (pr.period.has(day) ? 'pred' : (S.settings.fertility && pr.fertile.has(day) ? 'fert' : ''))].join(' ');
-    const dots = l.map(x => `<i class="${x.session === 'stretch' ? 'f' : 's'}"></i>`).join('') + (pd && (pd.symptoms || []).length && !isP ? '<i class="p" style="opacity:.4"></i>' : '');
+    const dots = l.map(x => `<i class="${x.session === 'stretch' ? 'f' : x.session === 'alt' ? 'a' : 's'}"></i>`).join('') + (pd && (pd.symptoms || []).length && !isP ? '<i class="p" style="opacity:.4"></i>' : '');
     cells += `<button class="${cls}" data-act="day" data-d="${day}">${dd.getDate()}<span class="dots">${dots}</span></button>`;
   }
   const monthLogs = S.logs.filter(l => l.date.startsWith(calMonth));
@@ -386,11 +449,11 @@ function viewCalendar() {
     <div class="card"><div class="cal-head"><button class="icon-btn" data-act="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       <h2>${MONTHS[m - 1]} ${y}</h2><button class="icon-btn" data-act="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <div class="cal">${cells}</div>
-      <div class="legend"><span><i style="background:var(--pink-500)"></i>Strength</span><span><i style="background:var(--lav-600)"></i>Stretch</span><span><i style="background:var(--rose-100);box-shadow:inset 0 0 0 1.5px var(--rose)"></i>Period</span><span><i style="border:1.5px dashed var(--rose)"></i>Predicted</span>${S.settings.fertility ? '<span><i style="background:var(--butter)"></i>Fertile (est.)</span>' : ''}</div></div>
+      <div class="legend"><span><i style="background:var(--pink-500)"></i>Strength</span><span><i style="background:var(--lav-600)"></i>Stretch</span><span><i style="background:var(--sage-600)"></i>Other</span><span><i style="background:var(--rose-100);box-shadow:inset 0 0 0 1.5px var(--rose)"></i>Period</span><span><i style="border:1.5px dashed var(--rose)"></i>Predicted</span>${S.settings.fertility ? '<span><i style="background:var(--butter)"></i>Fertile (est.)</span>' : ''}</div></div>
     <div class="card"><h3>${MONTHS[m - 1]} so far</h3><div class="row" style="margin-top:10px;gap:8px">
       <div class="stat"><b>${monthLogs.filter(l => l.session === 'strength').length}</b><span>Strength</span></div>
       <div class="stat"><b>${monthLogs.filter(l => l.session === 'stretch').length}</b><span>Stretch</span></div>
-      <div class="stat"><b>${streak()}</b><span>Week streak</span></div></div></div>
+      <div class="stat"><b>${monthLogs.filter(l => l.session === 'alt').length}</b><span>Other</span></div></div></div>
     <p class="tiny muted" style="text-align:center">Tap any day to see what you did or log your cycle.</p>`;
 }
 function streak() { // consecutive weeks (Mon-start) with >=1 workout, counting back from this week
@@ -402,8 +465,8 @@ function streak() { // consecutive weeks (Mon-start) with >=1 workout, counting 
 }
 function daySheet(day) {
   const l = logsOn(day), pd = S.period.days[day] || {};
-  const logs = l.length ? l.map(x => `<div class="card"><div class="between"><h3>${esc(P.sessions[x.session].title)}</h3><span class="pill ${x.session === 'stretch' ? 'lav' : ''}">${new Date(x.finishedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
-      <div class="hist" style="margin-top:6px">${Object.entries(x.entries).filter(([id, v]) => EX(id) && EX(id).kind !== 'task').map(([id, v]) => `<div><b>${esc(EX(id).name)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${v.load} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => s == null ? '–' : s).join(', ') + (v.type === 'time' ? ' s' : '') : `${v.holds} × ${v.level} s${v.easy ? ' (easy)' : ''}`}</div>`).join('') || '<span class="muted">Warm-up only</span>'}</div>
+  const logs = l.length ? l.map(x => `<div class="card"><div class="between"><h3>${esc(sTitle(x))}</h3><span class="pill ${x.session === 'stretch' ? 'lav' : x.session === 'alt' ? 'sage' : ''}">${new Date(x.finishedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>
+      <div class="hist" style="margin-top:6px">${Object.entries(x.entries).filter(([id, v]) => EX(id) && EX(id).kind !== 'task').map(([id, v]) => `<div><b>${esc(EX(id).name)}</b> · ${esc(v.rungName)}${v.load != null ? ` · ${v.load} ${esc(v.unit || '')}` : ''} · ${v.sets ? v.sets.map(s => s == null ? '–' : s).join(', ') + (v.type === 'time' ? ' s' : '') : `${v.holds} × ${v.level} s${v.easy ? ' (easy)' : ''}`}</div>`).join('') || `<span class="muted">${x.session === 'alt' ? `${x.minutes ? x.minutes + ' min · ' : ''}keeps ${esc(petName())} fed` : 'Warm-up only'}</span>`}</div>
       <button class="btn danger small" style="margin-top:10px" data-act="del-log" data-id="${x.id}">Delete this workout</button></div>`).join('') : `<p class="muted small" style="margin-bottom:12px">No workout logged.</p>`;
   openSheet(`<div class="grab"></div><h2>${fmtDate(day)}</h2>${logs}<h3 style="margin:8px 0 2px">Cycle log</h3>${periodForm(day, pd)}`);
 }
@@ -564,8 +627,9 @@ function scrollToNext() { const nu = nextUp(); if (!nu) return; const el = docum
 function settingsSheet() {
   const c = P.schedule.cycle;
   openSheet(`<div class="grab"></div><h2>Settings</h2>
-    <div class="card"><h3>Cat button 🐱</h3><p class="small muted" style="margin:6px 0 10px">Use a photo of your own cat (or any cat) for the big start button.</p>
-      <div class="btn-row"><label class="btn small" style="width:auto">Choose photo<input type="file" accept="image/*" data-act="cat-file" hidden></label>${S.settings.catPhoto ? '<button class="btn ghost small" data-act="cat-reset">Use drawn cat</button>' : ''}</div></div>
+    <div class="card"><h3>Picture on the start button</h3><p class="small muted" style="margin:6px 0 10px">Use any picture instead of the character (it stays on this phone). The power meter still works.</p>
+      <div class="btn-row"><label class="btn small" style="width:auto">Choose photo<input type="file" accept="image/*" data-act="cat-file" hidden></label>${S.settings.catPhoto ? '<button class="btn ghost small" data-act="cat-reset">Use the character</button>' : ''}</div></div>
+    <div class="card"><h3>Character name</h3><input data-act="pet-name" value="${esc(petName())}" maxlength="20" style="width:100%;margin-top:8px;padding:12px;border-radius:14px;border:1.5px solid var(--line);font-size:16px;background:#fff"></div>
     <div class="card"><h3>What's next</h3><p class="small muted" style="margin:6px 0 10px">Skip ahead or go back in the cycle.</p>
       <div class="chips">${c.map((s, i) => `<button class="chip ${S.queueIndex % c.length === i ? 'on' : ''}" data-act="queue" data-i="${i}">${i + 1}. ${esc(P.sessions[s].title)}</button>`).join('')}</div></div>
     <div class="card"><div class="between"><div><h3>Fertile window estimate</h3><p class="small muted">Off by default. Calendar estimate only.</p></div>
@@ -582,15 +646,18 @@ function rulesSheet() {
     <div class="card soft"><p class="small">${esc(P.firstWeek)}</p></div>
     <div class="card"><h3>Stretch ladders</h3><p class="small muted" style="margin-top:6px">${esc(P.stretchRule)}</p></div>
     <div class="card"><h3>Using the app</h3><p class="small muted" style="margin-top:6px">Tap a set to log reps; the rest timer starts by itself and tells you what's next. Pick your rung with the number chips. When you hit the top of the range on every set, the app moves you up for next time. Tap a picture to pause it.</p></div>
+    <div class="card"><h3>${esc(petName())}</h3><p class="small muted" style="margin-top:6px">Every plan workout makes ${esc(petName())} stronger, and streaks of workouts make it stronger faster. You get ${PET().restDaysPerWeek} rest days a week for free. Each empty day past that is a skip, and skips in a row hurt more and more. Logging another activity, like a jog, keeps it barely fed and your streak alive.</p></div>
     <button class="btn" data-act="close-sheet">Got it</button>`);
 }
 function celebrate(msgs, log) {
+  const before = petState(S.logs.filter(l => l.id !== log.id)), after = petState();
   const c = document.createElement('div'); c.className = 'confetti';
   const cols = ['#F6B5C9', '#E8839F', '#D6C9F2', '#BFE3D0', '#FFEDB8'];
   for (let i = 0; i < 40; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = Math.random() * .8 + 's'; c.appendChild(p); }
   document.body.appendChild(c); setTimeout(() => c.remove(), 3500);
   const mins = Math.max(1, Math.round((log.finishedAt - log.startedAt) / 60000));
-  openSheet(`<div class="grab"></div><div class="celebrate"><img src="${catSrc()}" alt="" style="border-radius:50%;object-fit:cover"><h2 style="margin-top:8px">Purr-fect! Workout saved</h2>
+  openSheet(`<div class="grab"></div><div class="celebrate">${S.settings.catPhoto ? `<img src="${catSrc()}" alt="" style="border-radius:50%;object-fit:cover">` : `<div class="bouncy">${creatureSVG(after.stage.id, 130)}</div>`}<h2 style="margin-top:8px">Purr-fect! Workout saved</h2>
+    <p style="font-weight:800;color:var(--sage-600);margin-top:4px">${esc(petName())} +${after.power - before.power} power${after.streak > 1 ? ` · 🔥 ${after.streak} streak` : ''}${after.stage.id !== before.stage.id ? ` · now ${esc(after.stage.label)}!` : ''}</p>
     <p class="sub">${esc(P.sessions[log.session].title)} · ${mins} min · next up: ${esc(P.sessions[expectedSession()].title)}</p></div>
     ${msgs.length ? `<div class="card"><h3>Level ups 🎉</h3><div class="hist" style="margin-top:6px">${msgs.map(m => `<div>${esc(m)}</div>`).join('')}</div></div>` : '<div class="card soft"><p class="small">Same numbers or one more rep next time. Slow and steady wins. 🐾</p></div>'}
     <button class="btn" data-act="close-sheet">Yay!</button>`);
@@ -645,6 +712,10 @@ document.addEventListener('click', ev => {
       el.classList.toggle('on'); if (g === 'flow') $$(`[data-g="flow"]`, $('#sheet')).forEach(x => { if (x !== el) x.classList.remove('on'); }); break; }
     case 'period-start': { const yd = S.period.days[addDays(today(), -1)]; setPeriod(today(), pd => { pd.flow = pd.flow && isPeriodFlow(pd.flow) ? pd.flow : (yd && isPeriodFlow(yd.flow) ? yd.flow : 'medium'); }); } toast('Logged 🌸 Tap the day to change flow'); render(); break;
     case 'ex-hist': exHistSheet(id); break;
+    case 'alt-open': altSheet(); break;
+    case 'alt-pick': sheetCtx.act = el.dataset.v; $$('[data-act="alt-pick"]').forEach(x => x.classList.toggle('on', x === el)); break;
+    case 'alt-day': sheetCtx.day = el.dataset.v; $$('[data-act="alt-day"]').forEach(x => x.classList.toggle('on', x === el)); break;
+    case 'alt-save': { const before = petState(); S.logs.push({ id: uid(), date: sheetCtx.day, session: 'alt', activity: sheetCtx.act, minutes: sheetCtx.num || null, startedAt: Date.now(), finishedAt: Date.now(), entries: {} }); save(); closeSheet(); const after = petState(); toast(`${sheetCtx ? '' : ''}${petName()} +${after.power - before.power} power 🐾`); break; }
     case 'queue': S.queueIndex = +el.dataset.i; save(); settingsSheet(); break;
     case 'cat-reset': S.settings.catPhoto = null; save(); settingsSheet(); break;
     case 'export': exportData(); break;
@@ -661,7 +732,7 @@ document.addEventListener('change', ev => {
   if (a === 'cat-file' && el.files[0]) resizeImage(el.files[0], 320).then(url => { S.settings.catPhoto = url; save(); settingsSheet(); toast('New cat! 🐱'); });
   if (a === 'import' && el.files[0]) el.files[0].text().then(txt => { try { const o = JSON.parse(txt); if (!o || !o.logs) throw 0; S = Object.assign(blank(), o); save(); closeSheet(); toast('Backup restored'); } catch { toast('That file is not a catapp backup'); } });
 });
-document.addEventListener('input', ev => { const el = ev.target; if (el.dataset.act === 'pnote') setPeriod(el.dataset.d, pd => { pd.note = el.value || undefined; }); });
+document.addEventListener('input', ev => { const el = ev.target; if (el.dataset.act === 'pet-name') { S.settings.petName = el.value.trim() || undefined; save(); } if (el.dataset.act === 'pnote') setPeriod(el.dataset.d, pd => { pd.note = el.value || undefined; }); });
 $('#tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab'); if (!b) return; tab = b.dataset.tab; window.scrollTo(0, 0); render(); });
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 
@@ -693,6 +764,7 @@ document.addEventListener('click', ev => {
 /* ---------------- boot ---------------- */
 fetch('plan.json', { cache: 'no-cache' }).then(r => r.json()).then(p => {
   P = p;
+  if (!S.startDate) { S.startDate = S.logs.reduce((m, l) => l.date < m ? l.date : m, today()); save(); }
   if (S.draft && !P.sessions[S.draft.session]) S.draft = null;
   if (S.draft) { // drop entries for exercises removed from the plan, add new ones
     const ses = P.sessions[S.draft.session];
