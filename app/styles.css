@@ -76,8 +76,8 @@ body.in-workout #view{padding-bottom:calc(var(--safe-b) + 110px)}
 .hero.stretch{background:radial-gradient(#fff 1.6px,transparent 2px) 0 0/18px 18px,linear-gradient(180deg,var(--lav-300),var(--lav-100) 80%)}
 .hero.rest{background:radial-gradient(#fff 1.6px,transparent 2px) 0 0/18px 18px,linear-gradient(180deg,var(--sage-300),var(--sage-100) 80%)}
 .cat-btn{width:150px;height:150px;border-radius:50%;margin:6px auto 6px;display:block;position:relative;
-  background:radial-gradient(circle at 50% 45%,#fff 0 58%,var(--pink-200) 59% 100%);box-shadow:0 10px 26px rgba(232,131,159,.35)}
-.cat-btn img{width:150px;height:150px;margin-top:-6px;object-fit:contain;transition:transform .25s}
+  background:radial-gradient(circle at 50% 42%,var(--pink-100) 0 60%,var(--pink-200) 61% 100%);box-shadow:0 10px 26px rgba(232,131,159,.35)}
+.cat-btn img{width:132px;height:132px;margin-top:4px;object-fit:contain;transition:transform .25s}
 .cat-btn.photo img{border-radius:50%;object-fit:cover}
 .cat-btn.photo img{width:138px;height:138px;margin-top:6px}
 .cat-btn:active img{transform:scale(.94) rotate(-4deg)}
